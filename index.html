@@ -308,14 +308,6 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
   d('addHome').addEventListener('click', function () { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
   d('a2hsOk').addEventListener('click', function () { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
   dlg.addEventListener('click', function (e) { if (e.target === dlg && dlg.close) dlg.close(); });
-  if (/[?&]debug\b/.test(location.search)) {
-    var p = document.createElement('pre');
-    p.style.cssText = 'white-space:pre-wrap;font-size:13px;background:#fff8d6;padding:10px;border-radius:10px;margin:12px 0 0';
-    p.textContent = 'UA: ' + ua + '\nplatform: ' + navigator.platform + '\nmaxTouchPoints: ' + navigator.maxTouchPoints +
-      '\nontouchend: ' + ('ontouchend' in document) + '\nstandalone: ' + navigator.standalone +
-      '\nisIOS: ' + isIOS + '  isPad: ' + isPad + '  installed: ' + installed + '\nbutton shown: ' + document.body.classList.contains('can-add');
-    document.querySelector('.homebar').after(p);
-  }
 })();
 </script>
 <div class="toast" id="toast" role="status"><b>Purr-fect!</b><span id="toastTx">You played the whole song.</span></div>
