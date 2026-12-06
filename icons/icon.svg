@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+  <rect width="180" height="180" fill="#e6effc"/>
+  <g fill="#3d7be0"><circle cx="30" cy="52" r="7"/><rect x="34" y="16" width="3.2" height="36"/><path d="M37.2 16q15 6 9 21q2-11-9-13z"/><circle cx="152" cy="40" r="5" opacity=".55"/><rect x="155" y="14" width="2.6" height="26" opacity=".55"/></g>
+  <path d="M56 66 58 24l25 22zM124 66l-2-42-25 22z" fill="#16336b"/>
+  <circle cx="90" cy="78" r="40" fill="#16336b"/>
+  <path d="M63 56l1-21 13 12zM117 56l-1-21-13 12z" fill="#ef8f6a"/>
+  <ellipse cx="75" cy="80" rx="5.5" ry="7" fill="#fff"/><ellipse cx="105" cy="80" rx="5.5" ry="7" fill="#fff"/>
+  <path d="M85 92h10l-5 5z" fill="#ef8f6a"/>
+  <rect x="-4" y="118" width="188" height="70" fill="#fff" stroke="#16336b" stroke-width="4"/>
+  <g stroke="#c9d6ea" stroke-width="2"><line x1="25.7" y1="120" x2="25.7" y2="180"/><line x1="51.4" y1="120" x2="51.4" y2="180"/><line x1="77.1" y1="120" x2="77.1" y2="180"/><line x1="102.9" y1="120" x2="102.9" y2="180"/><line x1="128.6" y1="120" x2="128.6" y2="180"/><line x1="154.3" y1="120" x2="154.3" y2="180"/></g>
+  <g fill="#16336b"><rect x="17.7" y="118" width="16" height="34" rx="2"/><rect x="43.4" y="118" width="16" height="34" rx="2"/><rect x="94.9" y="118" width="16" height="34" rx="2"/><rect x="120.6" y="118" width="16" height="34" rx="2"/><rect x="146.3" y="118" width="16" height="34" rx="2" fill="#3d7be0"/></g>
+  <ellipse cx="70" cy="119" rx="13" ry="7.5" fill="#16336b"/><ellipse cx="110" cy="119" rx="13" ry="7.5" fill="#16336b"/>
+</svg>

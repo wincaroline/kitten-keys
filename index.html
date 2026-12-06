@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kitten Keys</title>
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kitten Keys">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -27,6 +34,24 @@ h1,h2{line-height:1.08;text-wrap:balance;margin:0}
 <style>
 #home{max-width:1080px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px) 48px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:var(--deep)}
+.homebar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.addhome{display:none;align-items:center;gap:8px;border:1.5px solid var(--line);background:#fff;border-radius:99px;min-height:44px;padding:0 16px 0 12px;font-weight:700;font-size:15px;color:var(--deep)}
+.addhome:hover{border-color:var(--blue)}
+.addhome svg,.a2hs ol svg{width:20px;height:20px;flex:none;color:var(--blue)}
+body.can-add .addhome{display:inline-flex}
+.a2hs{border:0;border-radius:24px;padding:26px 24px 22px;width:min(420px,92vw);color:var(--ink);box-shadow:0 24px 60px -20px rgba(22,51,107,.55)}
+.a2hs::backdrop{background:rgba(22,51,107,.35)}
+.a2hs header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.a2hs header img{flex:none;width:60px;height:60px;border-radius:14px;box-shadow:0 0 0 1.5px var(--line)}
+.a2hs h2{font-size:22px;font-weight:800;color:var(--deep)}
+.a2hs header p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.a2hs ol{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:12px;counter-reset:st}
+.a2hs li{display:flex;align-items:center;gap:12px;font-size:17px;line-height:1.35;counter-increment:st}
+.a2hs li::before{content:counter(st);flex:none;width:30px;height:30px;border-radius:50%;background:var(--blue2);color:var(--deep);font-weight:800;display:grid;place-items:center}
+.a2hs li b{color:var(--deep)}
+.a2hs li small{display:block;color:var(--mute);font-size:14px}
+.a2hs .key{display:inline-grid;place-items:center;vertical-align:-5px;width:28px;height:28px;border-radius:8px;background:var(--soft);margin:0 2px}
+.a2hs .big{width:100%}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:end;margin:28px 0 30px}
 .hero h1{font-size:clamp(34px,5vw,50px);font-weight:800;color:var(--deep)}
 .hero p{color:var(--mute);margin:12px 0 0;max-width:38ch;font-size:17px}
@@ -45,9 +70,15 @@ h1,h2{line-height:1.08;text-wrap:balance;margin:0}
 @media(max-width:600px){.hero{grid-template-columns:1fr}.hero svg{max-height:170px}}
 </style>
 <main id="home">
+  <div class="homebar">
   <div class="brand">
     <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 26V9l6 5h8l6-5v17z" fill="#16336b"/><circle cx="11.5" cy="19" r="1.6" fill="#fff"/><circle cx="18.5" cy="19" r="1.6" fill="#fff"/><path d="M14 22h2l-1 1.2z" fill="#ef8f6a"/></svg>
     Kitten Keys
+  </div>
+  <button class="addhome" id="addHome" type="button" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg>
+    Add to Home Screen
+  </button>
   </div>
   <section class="hero">
     <div>
@@ -249,6 +280,18 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
     <div class="keys" id="keys" aria-label="Piano keyboard"></div>
   </footer>
 </section>
+<dialog class="a2hs" id="a2hs" aria-labelledby="a2hsT">
+  <header>
+    <img src="icons/apple-touch-icon.png" alt="">
+    <div><h2 id="a2hsT">Put Kitten Keys on your home screen</h2><p>Then it opens like an app, with one tap.</p></div>
+  </header>
+  <ol>
+    <li><span>Tap the <b>Share</b> button <span class="key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Share"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M8 10H6.5v10.5h11V10H16"/></svg></span><small id="a2hsWhere">In Safari. If you can't see it, tap ••• first.</small></span></li>
+    <li><span>Tap <b>Add to Home Screen</b> <span class="key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg></span><small>You may need to scroll down or tap More.</small></span></li>
+    <li><span>Tap <b>Add</b>. Look for the kitten on your home screen!</span></li>
+  </ol>
+  <button class="big" id="a2hsOk" type="button">Got it</button>
+</dialog>
 <div class="toast" id="toast" role="status"><b>Purr-fect!</b><span id="toastTx">You played the whole song.</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.3/build/cjs/vexflow.js"></script>
@@ -270,6 +313,13 @@ const SONGS = [{
   rh: P('2,1,62 3,1,67 4,.5,67 4.5,.5,69 5,.5,67 5.5,.5,66 6,1,64 7,1,64 8,1,64 9,1,69 10,.5,69 10.5,.5,71 11,.5,69 11.5,.5,67 12,1,66 13,1,62 14,1,62 15,1,71 16,.5,71 16.5,.5,72 17,.5,71 17.5,.5,69 18,1,67 19,1,64 20,.5,62 20.5,.5,62 21,1,64 22,1,69 23,1,66 24,2,67 26,1,62 27,1,67 28,1,67 29,1,67 30,2,66 32,1,66 33,1,67 34,1,66 35,1,64 36,2,62 38,1,69 39,1,71 40,1,69 41,1,67 42,1,71 43,1,62 44,.5,62 44.5,.5,62 45,1,64 46,1,69 47,1,66 48,2,67'),
   lh: P('3,3,43 6,3,48 9,3,45 12,3,50 15,3,47 18,3,52 21,2,48 23,1,50 24,3,43 27,3,43 30,3,50 33,3,48 36,3,50 39,3,43 42,3,43 45,2,48 47,1,50 48,2,43'),
   lyrics: 'We|wish you a mer- ry|Christ- mas, we|wish you a mer- ry|Christ- mas, we|wish you a mer- ry|Christ- mas and a|hap- py New|Year! Good|ti- dings we|bring to|you and your|kin, good|ti- dings for|Christ- mas and a|hap- py New|Year!'
+}, {
+  id: 'joy-to-the-world', title: 'Joy to the World', by: 'Georg Friedrich Händel · duet arrangement', level: 'Piano level 1 · Violin level 2',
+  bpm: 100, beats: 4, bars: 20,
+  violin: P('0,1,60 1,1,64 2,1,67 3,1,64 4,1,60 5,1,64 6,1,55 7,1,57 8,1,59 9,1,62 10,1,55 11,1,59 12,1,64 13,1,67 14,1,64 15,1,60 16,1,57 17,1,60 18,1,65 19,1,60 20,1,59 21,1,62 22,1,67 23,1,62 24,1,60 25,1,64 26,1,67 27,1,64 28,1,60 29,1,64 30,2,67 32,1,55 33,1,60 34,1,64 35,1,60 36,1,64 37,1,60 38,1,55 39,1,60 40,1,55 41,1,60 42,1,64 43,1,60 44,1,64 45,1,60 46,2,55 48,1,55 49,1,60 50,1,67 51,1,60 52,1,55 53,1,60 54,1,64 55,1,60 56,1,55 57,1,59 58,1,67 59,1,59 60,1,55 61,1,59 62,2,62 64,1,64 65,1,67 66,1,64 67,1,65 68,1,60 69,1,64 70,1,55 71,1,57 72,1,55 73,1,59 74,1,65 75,1,59 76,4,64'),
+  rh: P('0,2,72 2,1.5,71 3.5,.5,69 4,3,67 7,1,65 8,2,64 10,2,62 12,3,60 15,1,67 16,3,69 19,1,69 20,3,71 23,1,71 24,4,72 31,1,72 32,1,72 33,1,71 34,1,69 35,1,67 36,1.5,67 37.5,.5,65 38,1,64 39,1,72 40,1,72 41,1,71 42,1,69 43,1,67 44,1.5,67 45.5,.5,65 46,1,64 47,1,64 48,1,64 49,1,64 50,1,64 51,.5,64 51.5,.5,65 52,3,67 55,.5,65 55.5,.5,64 56,1,62 57,1,62 58,1,62 59,.5,62 59.5,.5,64 60,3,65 63,.5,64 63.5,.5,62 64,1,60 65,2,72 67,1,69 68,1.5,67 69.5,.5,65 70,1,64 71,1,65 72,2,64 74,2,62 76,4,60'),
+  lh: P('0,4,48 4,4,48 8,4,55 12,4,48 16,4,53 20,4,55 24,4,48 28,4,48 32,4,48 36,4,48 40,4,48 44,4,48 48,4,48 52,4,48 56,4,55 60,4,55 64,4,48 68,4,48 72,4,55 76,4,48'),
+  lyrics: 'Joy to the|world! the|Lord is|come; Let|earth re-|ceive her|King;|Let|ev- ’ry heart pre-|pare Him room, And|heav’n and na- ture|sing, And heav’n and|heav’n and na- ture |sing, And heav’n|and heav’n and na- ture|sing, And heav’n|and na- ture|sing, and heav’n and|na- ture|sing!'
 }];
 
 const $ = id => document.getElementById(id);
@@ -666,6 +716,16 @@ addEventListener('hashchange', () => open(location.hash.slice(1)));
 let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => song && render(), 120); }).observe($('sheetWrap'));
 VF = window.Vex && Vex.Flow ? Vex.Flow : null;
 open(location.hash.slice(1));
+
+/* ---------- Add to Home Screen (iPhone / iPad only; iOS has no API to open the panel, so we show the steps) ---------- */
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+if (isIOS && !installed) document.body.classList.add('can-add');
+const isPad = /iPad/.test(navigator.userAgent) || navigator.platform === 'MacIntel';
+$('a2hsWhere').textContent = isPad ? "Top right of Safari, next to the address bar." : "In Safari. If you can't see it, tap ••• first.";
+$('addHome').addEventListener('click', () => $('a2hs').showModal());
+$('a2hsOk').addEventListener('click', () => $('a2hs').close());
+$('a2hs').addEventListener('click', e => { if (e.target === $('a2hs')) $('a2hs').close(); });
 }
 </script>
 </body>
