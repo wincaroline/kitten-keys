@@ -50,10 +50,12 @@ h1,h2{line-height:1.08;text-wrap:balance;margin:0}
 #home{max-width:1080px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px) 48px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:var(--deep)}
 .homebar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.addhome{display:none;align-items:center;gap:6px;border:1.5px solid var(--line);background:#fff;border-radius:99px;min-height:36px;padding:0 12px 0 9px;font-weight:700;font-size:13px;color:var(--deep)}
-.addhome:hover{border-color:var(--blue)}
+.hacts{display:flex;align-items:center;gap:8px}
+.hbtn{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:#fff;border-radius:99px;min-height:36px;padding:0 12px 0 9px;font-weight:700;font-size:13px;color:var(--deep)}
+.hbtn:hover{border-color:var(--blue)}
+.addhome{display:none}
 .a2hs ol svg{width:20px;height:20px;flex:none;color:var(--blue)}
-.addhome svg{width:16px;height:16px;flex:none;color:var(--blue)}
+.hbtn svg{width:16px;height:16px;flex:none;color:var(--blue)}
 body.can-add .addhome{display:inline-flex}
 .a2hs{border:0;border-radius:24px;padding:26px 24px 22px;width:min(420px,92vw);color:var(--ink);box-shadow:0 24px 60px -20px rgba(22,51,107,.55)}
 .a2hs::backdrop{background:rgba(22,51,107,.35)}
@@ -91,10 +93,16 @@ body.can-add .addhome{display:inline-flex}
     <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 26V9l6 5h8l6-5v17z" fill="#16336b"/><circle cx="11.5" cy="19" r="1.6" fill="#fff"/><circle cx="18.5" cy="19" r="1.6" fill="#fff"/><path d="M14 22h2l-1 1.2z" fill="#ef8f6a"/></svg>
     Kitten Keys
   </div>
-  <button class="addhome" id="addHome" type="button" aria-haspopup="dialog">
+  <div class="hacts">
+  <button class="hbtn" id="refresh" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+    Refresh
+  </button>
+  <button class="hbtn addhome" id="addHome" type="button" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg>
     Add to Home Screen
   </button>
+  </div>
   </div>
   <section class="hero">
     <div>
@@ -322,6 +330,11 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
   var installed = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   if (isIOS && !installed) document.body.classList.add('can-add');
   d('a2hsWhere').textContent = isPad ? 'Top right of Safari, next to the address bar.' : "In Safari. If you can't see it, tap \u2022\u2022\u2022 first.";
+  /* Refresh: load a brand-new address so Safari and GitHub can't serve an old saved copy. */
+  d('refresh').addEventListener('click', function () {
+    var q = /[?&]debug\b/.test(location.search) ? '?debug&r=' : '?r=';
+    location.replace(location.pathname + q + Date.now());
+  });
   var dlg = d('a2hs');
   d('addHome').addEventListener('click', function () { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
   d('a2hsOk').addEventListener('click', function () { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
