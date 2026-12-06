@@ -293,6 +293,31 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
   </ol>
   <button class="big" id="a2hsOk" type="button">Got it</button>
 </dialog>
+<script>
+/* Add to Home Screen: iPhone / iPad only. iOS has no API to open the panel, so we show the steps.
+   Kept in its own script so an error elsewhere can't stop the button from appearing. */
+(function () {
+  var ua = navigator.userAgent, d = document.getElementById.bind(document);
+  var touch = navigator.maxTouchPoints > 0 || 'ontouchend' in document;
+  var isPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && touch);
+  var isIOS = isPad || /iPhone|iPod/.test(ua);
+  var installed = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (isIOS && !installed) document.body.classList.add('can-add');
+  d('a2hsWhere').textContent = isPad ? 'Top right of Safari, next to the address bar.' : "In Safari. If you can't see it, tap \u2022\u2022\u2022 first.";
+  var dlg = d('a2hs');
+  d('addHome').addEventListener('click', function () { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
+  d('a2hsOk').addEventListener('click', function () { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg && dlg.close) dlg.close(); });
+  if (/[?&]debug\b/.test(location.search)) {
+    var p = document.createElement('pre');
+    p.style.cssText = 'white-space:pre-wrap;font-size:13px;background:#fff8d6;padding:10px;border-radius:10px;margin:12px 0 0';
+    p.textContent = 'UA: ' + ua + '\nplatform: ' + navigator.platform + '\nmaxTouchPoints: ' + navigator.maxTouchPoints +
+      '\nontouchend: ' + ('ontouchend' in document) + '\nstandalone: ' + navigator.standalone +
+      '\nisIOS: ' + isIOS + '  isPad: ' + isPad + '  installed: ' + installed + '\nbutton shown: ' + document.body.classList.contains('can-add');
+    document.querySelector('.homebar').after(p);
+  }
+})();
+</script>
 <div class="toast" id="toast" role="status"><b>Purr-fect!</b><span id="toastTx">You played the whole song.</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.3/build/cjs/vexflow.js"></script>
@@ -718,15 +743,6 @@ let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => song 
 VF = window.Vex && Vex.Flow ? Vex.Flow : null;
 open(location.hash.slice(1));
 
-/* ---------- Add to Home Screen (iPhone / iPad only; iOS has no API to open the panel, so we show the steps) ---------- */
-const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-if (isIOS && !installed) document.body.classList.add('can-add');
-const isPad = /iPad/.test(navigator.userAgent) || navigator.platform === 'MacIntel';
-$('a2hsWhere').textContent = isPad ? "Top right of Safari, next to the address bar." : "In Safari. If you can't see it, tap ••• first.";
-$('addHome').addEventListener('click', () => $('a2hs').showModal());
-$('a2hsOk').addEventListener('click', () => $('a2hs').close());
-$('a2hs').addEventListener('click', e => { if (e.target === $('a2hs')) $('a2hs').close(); });
 }
 </script>
 </body>
