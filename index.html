@@ -217,7 +217,7 @@ const SONGS = [{
 
 const $ = id => document.getElementById(id);
 const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-const PRESETS = [['Slow', 60], ['Steady', 80], ['Song', 104]];
+const PRESETS = () => [['Slow', 60], ['Steady', 80], ['Song', song ? song.bpm : 104]];
 const DEF = { bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: false, showViolin: true, hlPiano: true };
 let S = { ...DEF };
 try { Object.assign(S, JSON.parse(localStorage.getItem('kk-settings') || '{}')); } catch (e) {}
@@ -541,7 +541,7 @@ function ui() {
   $('playIc').innerHTML = p ? '<svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="1" width="4.5" height="14" rx="1.5" fill="#fff"/><rect x="9.5" y="1" width="4.5" height="14" rx="1.5" fill="#fff"/></svg>'
     : '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';
   $('bpm').value = S.bpm; $('bpmOut').textContent = S.bpm + ' bpm';
-  $('presets').innerHTML = PRESETS.map(([n, v]) => `<button class="pre" data-v="${v}" aria-pressed="${S.bpm === v}">${n}</button>`).join('');
+  $('presets').innerHTML = PRESETS().map(([n, v]) => `<button class="pre" data-v="${v}" aria-pressed="${S.bpm === v}">${n}</button>`).join('');
   document.querySelectorAll('.tg').forEach(t => t.setAttribute('aria-pressed', !!S[t.dataset.k]));
   frame(true);
 }
