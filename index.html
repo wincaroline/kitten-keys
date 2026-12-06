@@ -102,8 +102,8 @@ body.in-song #play{display:grid}
 .tg[aria-pressed=true]::before{background:var(--blue) radial-gradient(circle at 21px 9px,#fff 6px,transparent 6.5px);box-shadow:none}
 .tg[aria-pressed=false]::before{background:#d4deec radial-gradient(circle at 9px 9px,#fff 6px,transparent 6.5px)}
 .grp{font-size:13px;color:var(--mute);font-weight:700}
-.beats{display:flex;gap:6px;align-items:center}
-.beats i{width:14px;height:14px;border-radius:50%;background:var(--line);transition:background .06s,transform .06s}
+.beats{display:flex;gap:6px;align-items:center;padding:0 8px 0 6px;margin-left:2px;border-left:1.5px solid var(--line);min-height:28px}
+.beats i{width:14px;height:14px;border-radius:50%;background:#cbd7ea;transition:background .06s,transform .06s}
 .beats i.on{background:var(--blue);transform:scale(1.25)}
 .beats i.on.one{background:var(--deep)}
 .stat{font-size:14px;font-weight:700;color:var(--mute);min-width:96px}
@@ -127,7 +127,6 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
     <div class="row">
       <button class="back" id="back" aria-label="Back to songs"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3 5 9l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Songs</button>
       <h1 class="ttl" id="songTitle">Song</h1>
-      <div class="beats" id="beats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></div>
       <span class="stat" id="stat">Bar 1</span>
       <button class="ic" id="restart" aria-label="Back to the start" title="Back to the start"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3v12M15 3 6 9l9 6z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
       <button class="big" id="playBtn"><span id="playIc"></span><span id="playTx">Play</span></button>
@@ -140,8 +139,8 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
         <button class="ic" id="faster" aria-label="Faster">+</button>
         <output id="bpmOut">80 bpm</output>
         <div class="presets" id="presets"></div>
+        <div class="beats" id="beats" aria-hidden="true"><i class="one"></i><i></i><i></i><i></i></div>
       </div>
-      <button class="tg" data-k="metro" aria-pressed="true">Metronome</button>
     </div>
   </header>
   <div class="scrim" id="setScrim"></div>
@@ -158,7 +157,8 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
       <button class="tg" data-k="hlPiano" aria-pressed="true">Colour piano part</button>
     </section>
     <section>
-      <span class="grp">Start</span>
+      <span class="grp">Beat</span>
+      <button class="tg" data-k="metro" aria-pressed="true">Metronome</button>
       <button class="tg" data-k="countIn" aria-pressed="true">Count in</button>
     </section>
   </aside>
