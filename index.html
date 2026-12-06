@@ -13,22 +13,6 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<script>
-/* TEMPORARY: records script errors; shown only with ?debug, or after tapping the logo 5 times (works in the home screen app). */
-(function () {
-  var on = false; try { on = localStorage.getItem('kk-debug') === '1'; } catch (e) {}
-  if (!on && !/[?&]debug\b/.test(location.search)) return;
-  var errs = [];
-  function show() {
-    var b = document.getElementById('dbg');
-    if (!b) { if (!document.body) return; b = document.createElement('pre'); b.id = 'dbg'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;white-space:pre-wrap;font:12px/1.4 ui-monospace,monospace;background:#fff8d6;border:1px solid #e5c84a;padding:10px;border-radius:10px;max-height:40vh;overflow:auto'; document.body.appendChild(b); }
-    b.textContent = 'Debug: ' + navigator.userAgent + '\n' + (errs.length ? errs.join('\n') : 'No errors so far.');
-  }
-  addEventListener('error', function (e) { errs.push('ERROR: ' + e.message + ' (line ' + e.lineno + ':' + e.colno + ')' + (e.error && e.error.stack ? '\n' + e.error.stack : '')); show(); }, true);
-  addEventListener('unhandledrejection', function (e) { errs.push('PROMISE: ' + (e.reason && (e.reason.stack || e.reason))); show(); });
-  addEventListener('DOMContentLoaded', show);
-})();
-</script>
 <style>
 /* VOICE: calm, friendly practice room for a 7-year-old; clear before cute.
    IDEA: a music stand with a curious cat peeking over the page.
@@ -331,18 +315,9 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
   var installed = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   if (isIOS && !installed) document.body.classList.add('can-add');
   d('a2hsWhere').textContent = isPad ? 'Top right of Safari, next to the address bar.' : "In Safari. If you can't see it, tap \u2022\u2022\u2022 first.";
-  /* Tap the logo 5 times quickly to turn the error box on or off. */
-  var taps = 0, tapT;
-  document.querySelector('.brand').addEventListener('click', function () {
-    taps++; clearTimeout(tapT); tapT = setTimeout(function () { taps = 0; }, 1500);
-    if (taps < 5) return;
-    try { localStorage.setItem('kk-debug', localStorage.getItem('kk-debug') === '1' ? '0' : '1'); } catch (e) {}
-    location.replace(location.pathname + '?r=' + Date.now());
-  });
   /* Refresh: load a brand-new address so Safari and GitHub can't serve an old saved copy. */
   d('refresh').addEventListener('click', function () {
-    var q = /[?&]debug\b/.test(location.search) ? '?debug&r=' : '?r=';
-    location.replace(location.pathname + q + Date.now());
+    location.replace(location.pathname + '?r=' + Date.now());
   });
   var dlg = d('a2hs');
   d('addHome').addEventListener('click', function () { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
