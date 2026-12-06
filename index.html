@@ -81,7 +81,13 @@ h1,h2{line-height:1.08;text-wrap:balance;margin:0}
 #play{display:none;height:100dvh;grid-template-rows:auto minmax(0,1fr) auto}
 body.in-song #home{display:none}
 body.in-song #play{display:grid}
-.top{border-bottom:1.5px solid var(--line);padding:10px max(3vw,12px);display:grid;gap:10px;background:#fff}
+.top{border-bottom:1.5px solid var(--line);padding:10px max(3vw,12px);display:grid;background:#fff}
+.fold{display:grid;grid-template-rows:1fr;transition:grid-template-rows .35s cubic-bezier(.22,.8,.32,1),opacity .3s ease,visibility 0s}
+.fold>div{min-height:0;overflow:hidden}
+.fold .row{padding-top:10px}
+body.compact .fold{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .35s cubic-bezier(.22,.8,.32,1),opacity .2s ease,visibility 0s .35s}
+#foldBtn svg{transition:transform .35s ease}
+body.compact #foldBtn svg{transform:rotate(180deg)}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .back{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--soft);border-radius:12px;min-height:44px;padding:0 14px;font-weight:700;color:var(--deep)}
 .back:hover{background:var(--blue2)}
@@ -119,8 +125,8 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
 .setp section{display:grid;gap:8px}
 .setp .grp{font-size:14px}
 .setp .tg{justify-content:flex-start;min-height:48px;font-size:16px}
-@media(prefers-reduced-motion:reduce){.setp,.scrim,body.set-open .setp,body.set-open .scrim,.ic svg{transition:none}}
-@media(max-width:600px){.top{gap:8px;padding-block:8px}.ttl{font-size:18px}.row.scr{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.row.scr>*{flex:none}.tempo input{width:90px}.big{min-width:96px;min-height:44px}.stat{min-width:0}.beats{display:none}.tg{min-height:38px}.wk small{display:none}}
+@media(prefers-reduced-motion:reduce){.setp,.scrim,body.set-open .setp,body.set-open .scrim,.ic svg,.fold,body.compact .fold,#foldBtn svg{transition:none}}
+@media(max-width:600px){.top{gap:8px;padding-block:8px}.ttl{font-size:18px}.row.scr{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.row.scr>*{flex:none}.tempo input{width:90px}.big{min-width:96px;min-height:44px}.fold .row{padding-top:8px}.stat{min-width:0}.beats{display:none}.tg{min-height:38px}.wk small{display:none}}
 </style>
 <section id="play" aria-label="Practice">
   <header class="top">
@@ -130,7 +136,9 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
       <button class="ic" id="restart" aria-label="Back to the start" title="Back to the start"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3v12M15 3 6 9l9 6z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
       <button class="big" id="playBtn"><span id="playIc"></span><span id="playTx">Play</span></button>
       <button class="ic" id="setBtn" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="setPanel"><svg class="gear" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10.3 1.8h3.4l.5 2.7a8 8 0 0 1 2 1.2l2.6-.9 1.7 2.9-2.1 1.8a8 8 0 0 1 0 2.3l2.1 1.8-1.7 2.9-2.6-.9a8 8 0 0 1-2 1.2l-.5 2.7h-3.4l-.5-2.7a8 8 0 0 1-2-1.2l-2.6.9-1.7-2.9 2.1-1.8a8 8 0 0 1 0-2.3L3.5 7.7l1.7-2.9 2.6.9a8 8 0 0 1 2-1.2zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg></button>
+      <button class="ic" id="foldBtn" aria-controls="fold" aria-expanded="true" aria-label="Hide speed controls" title="Hide speed controls"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 11.5 9 6.5l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
+    <div class="fold" id="fold"><div>
     <div class="row scr">
       <div class="tempo" role="group" aria-label="Metronome speed">
         <button class="ic" id="slower" aria-label="Slower">−</button>
@@ -142,6 +150,7 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
         <span class="stat" id="stat">Bar 1</span>
       </div>
     </div>
+    </div></div>
   </header>
   <div class="scrim" id="setScrim"></div>
   <aside class="setp" id="setPanel" aria-label="Settings">
@@ -248,7 +257,7 @@ const SONGS = [{
 const $ = id => document.getElementById(id);
 const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const PRESETS = () => [['Very Slow', 60], ['Kinda Slow', 80], ['Normal', song ? song.bpm : 104]];
-const DEF = { bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: false, showViolin: true, hlPiano: true };
+const DEF = { bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: false, showViolin: true, hlPiano: true, compact: false };
 let S = { ...DEF };
 try { Object.assign(S, JSON.parse(localStorage.getItem('kk-settings') || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem('kk-settings', JSON.stringify(S)); } catch (e) {} };
@@ -598,6 +607,14 @@ $('paper').addEventListener('click', e => {
     const was = T.mode === 'play'; stop(false); T.pos = B.bar * song.beats; if (was) play(); else ui(); return;
   }
 });
+const setCompact = c => {
+  S.compact = c; save();
+  document.body.classList.toggle('compact', c);
+  const b = $('foldBtn'), t = c ? 'Show speed controls' : 'Hide speed controls';
+  b.setAttribute('aria-expanded', !c); b.setAttribute('aria-label', t); b.title = t;
+};
+setCompact(!!S.compact);
+$('foldBtn').addEventListener('click', () => setCompact(!S.compact));
 const setOpen = o => {
   document.body.classList.toggle('set-open', o);
   $('setBtn').setAttribute('aria-expanded', o);
