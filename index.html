@@ -459,7 +459,6 @@ body.learn .wk{font-size:17px;color:#7d8fae}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 @keyframes nudge{30%{transform:translateY(5px)}60%{transform:translateY(-2px)}}
 #score .out{opacity:.25}
-#score .hl .rh.on path,#score .hl .rh.on rect{fill:var(--deep)!important;stroke:var(--deep)!important}
 #score .rh.ok path,#score .rh.ok rect,#score .hl .rh.ok path,#score .hl .rh.ok rect{fill:var(--ok)!important;stroke:var(--ok)!important}
 @media(max-width:600px){.steps button{padding:0 9px 0 4px;font-size:13px}.coach{flex-basis:100%}.coach>svg{display:none}}
 </style>
@@ -486,8 +485,8 @@ body.learn .wk{font-size:17px;color:#7d8fae}
 #score .lh.ok path,#score .lh.ok rect,#score .hl .lh.ok path,#score .hl .lh.ok rect{fill:var(--ok)!important;stroke:var(--ok)!important}
 #score .gotit{fill:#bfe8d3;stroke:none;transform-box:fill-box;transform-origin:center;animation:gotit .3s ease-out}
 @keyframes gotit{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
-#score .on path,#score .on rect{fill:var(--deep)!important;stroke:var(--deep)!important}
-#score .hl .lh.on path,#score .hl .lh.on rect{fill:#c4532a!important;stroke:#c4532a!important}
+#score .nowdot{fill:#d3e3fb;stroke:none}
+#score .lh .nowdot{fill:#fcdccd}
 #score .band{fill:var(--blue2);opacity:0}
 #score .hl .band{opacity:.45}
 #score .rest path,#score .rest rect,#score .hl .rest.rest path,#score .hl .rest.rest rect{fill:#a9b3c4!important;stroke:#a9b3c4!important}   /* Learn: the hand the kitten plays */
@@ -761,7 +760,7 @@ function piano(m, t, dur, vel = 0.42) {
     o.connect(og); og.connect(f); return o;
   });
   f.connect(g); g.connect(pianoBus);
-  track(g, oscs, t, end + 0.5); selfNote(m, end + 0.5);
+  track(g, oscs, t, end + 0.5); selfNote(m, end + 0.5, t, end);
   return g;
 }
 // Let go of a key: fade the note out now instead of at its planned end.
@@ -805,7 +804,7 @@ function violin(m, t, dur, vel = 0.11) {
     lg.connect(o.frequency); o.connect(og); og.connect(lp1); return o;
   });
   g.connect(violinBus);
-  track(g, [...oscs, lfo], t, end + 0.5); selfNote(m, end + 0.5);
+  track(g, [...oscs, lfo], t, end + 0.5); selfNote(m, end + 0.5, t, end);
 }
 function click(t, accent, full) {   // full: count-in clicks skip the metronome volume, so she always hears them
   const o = ac.createOscillator(), g = ac.createGain();
@@ -1075,7 +1074,18 @@ window.addEventListener('pointerup', pointerUp); window.addEventListener('pointe
      That finds both notes of a chord, and her left hand under the kitten's tune.
    Notes the app is playing itself are ignored, so the kitten doesn't hear itself. */
 const selfOn = new Map();   // MIDI note → when the app's own sound of it has died away (audio clock)
-function selfNote(m, end) { if (!(selfOn.get(m) >= end)) selfOn.set(m, end); }
+let selfAt = [];            // the app's notes: when each starts and has died away (audio clock)
+function selfNote(m, end, start, stop) {   // stop: when the note is let go (end: when it has died away)
+  if (!(selfOn.get(m) >= end)) selfOn.set(m, end);
+  if (start != null) selfAt.push({ m, t: start, end: stop });
+}
+// The app's notes sounding now. A bowed violin note swells and wobbles (vibrato) all the way through,
+// which can look just like a key she struck.
+function selfNew() {
+  const t = ac ? ac.currentTime : 0;
+  selfAt = selfAt.filter(x => x.end > t);
+  return selfAt.filter(x => x.t <= t + 0.05).map(x => x.m);
+}
 function selfSounding(m) {
   const t = ac ? ac.currentTime : 0;
   let yes = false;
@@ -1099,8 +1109,17 @@ function wanted(ago) {
 // sure: found by looking for that very note, or a wrong note whose turn to count has come.
 function heard(m, ago, sure) {
   if (!song || (LEARN && LEARN.st && LEARN.st.k === 'listen')) { micShow(m); return; }   // nothing to catch: just show what was heard
+  // Heard only by its pitch: if the violin (or the kitten's hand) is playing that very note, it's the app.
+  // So is a note it plays in another octave, unless she was wanted on exactly the pitch heard.
+  if (!sure) {
+    const app = selfNew();
+    if (app.includes(m) || (wanted(ago).indexOf(m) < 0 && app.some(x => (x - m) % 12 === 0))) return;
+  }
   const w = wanted(ago);
   let use = w.indexOf(m) >= 0 ? m : w.find(x => (x - m) % 12 === 0);   // the right note, in any octave
+  // Heard only by its pitch, an octave away from a note she just played with her other hand: that's
+  // her note still ringing (pitch detection often lands an octave off), not this one.
+  if (!sure && use != null && use !== m && [...MIC.ring].some(x => x !== use && (x - m) % 12 === 0)) return;
   if (use == null) {
     if (selfSounding(m)) return;                                       // the app's own music, not her piano
     if (MIC.win && !sure) { MIC.wrong = m; return; }                   // wait: it may be a chord with the right notes in it
@@ -1112,6 +1131,7 @@ function heard(m, ago, sure) {
   if (MIC.ring.has(use) && !((MIC.win || MIC.arm) && MIC.strong)) return;
   if (MIC.ringN !== MIC.n) { MIC.ring = new Set(); MIC.ringN = MIC.n; }  // the notes of this strike replace the last ones
   MIC.got.add(use); MIC.ring.add(use);
+  const nowT = performance.now(); MIC.mine = MIC.mine.filter(x => x.until > nowT); MIC.mine.push({ m, until: nowT + 4000 });
   const k = keyEl(use);
   if (k) { k.classList.add('press'); setTimeout(() => k.classList.remove('press'), 240); }
   micShow(use, use !== m || w.indexOf(m) >= 0);
@@ -1127,21 +1147,25 @@ function heard(m, ago, sure) {
 // under: lower notes she may have just struck. An overtone of m that is also one of theirs proves nothing
 // (her left-hand C3 rings at C4, G4 and C5 too), so only m's own overtones count. A note made only of a
 // lower note's overtones can't be found this way: it counts when the pitch detection hears it instead.
-function noteRose(m, fine, bin, top, under = []) {
+// other: notes the app is playing, and hers still ringing. Their first six overtones prove nothing either.
+function noteRose(m, fine, bin, top, under = [], other = []) {
   const f0 = hz(m), qb = ac.sampleRate / MIC.an.fftSize, quick = MIC.prev, before = MIC.ref0;
-  let n = 0, odd = false, low = false;
+  let n = 0, odd = false, low = false, free = 0, one = false;
   for (let h = 1; h <= 6 && f0 * h < 4000; h++) {
     const f = f0 * h, c = Math.round(f / bin), r = h <= 2 ? 1 : 2;   // higher overtones of a real piano run a little sharp
     if (under.some(x => { const q = f / hz(x); return Math.abs(q / Math.round(q) - 1) < 0.012; })) continue;
+    if (other.some(x => { const q = f / hz(x), k = Math.round(q); return k >= 1 && k <= 6 && Math.abs(q / k - 1) < 0.012; })) continue;
+    free++;
     let a = -Infinity; for (let k = Math.max(1, c - r); k <= c + r; k++) if (fine[k] > a) a = fine[k];
     const side = Math.max(fine[Math.max(1, c - r - 4)], fine[c + r + 4]);   // a real note is a sharp peak, not the thud of a key or another note's blur
     const q = Math.round(f / qb); let up = 0, was = Infinity;
     for (let k = Math.max(2, q - 1); k <= q + 1; k++) { if (quick[k] > up) up = quick[k]; if (before[k] < was) was = before[k]; }
     const rose = up > 2 * was + 1e-7;
     if (window.__chordLog) window.__chordLog.push(m + ' h' + h + ' fine ' + a.toFixed(0) + '/' + top.toFixed(0) + ' quick ' + (20 * Math.log10(up + 1e-9)).toFixed(0) + ' was ' + (20 * Math.log10(was + 1e-9)).toFixed(0));
-    if (a > top - 30 && a - side >= 8 && rose) { n++; if (h % 2) odd = true; if (h <= 2) low = true; }
+    if (a > top - 30 && a - side >= 8 && rose) { n++; if (h % 2) odd = true; if (h <= 2) low = true; if (h === 1) one = true; }
   }
-  return n >= 2 && odd && low;
+  // Every overtone shared with other notes (her low C under the violin's C, E and G): the note itself is enough.
+  return (n >= 2 && odd && low) || (free === 1 && one);
 }
 function chordCheck(t) {
   const age = t - MIC.win;
@@ -1157,10 +1181,14 @@ function chordCheck(t) {
   const big = MIC.big, fine = MIC.bigSpec; big.getFloatFrequencyData(fine);
   const bin = ac.sampleRate / big.fftSize, hi = Math.min(fine.length - 3, Math.round(4000 / bin));
   let top = -Infinity; for (let k = Math.round(60 / bin); k < hi; k++) if (fine[k] > top) top = fine[k];
-  w.forEach(m => { if (noteRose(m, fine, bin, top, MIC.want.concat([...MIC.got]).filter(x => x < m))) heard(m, ago, true); });
+  // Overtones the app's new notes share with hers prove nothing either: the violin starting a note
+  // makes them jump up just like her key would (when it plays her very note, the violin wins: they
+  // sound the same). Nor do the overtones of her own notes still ringing (her left-hand C3 rings at C4).
+  const app = selfNew();
+  w.forEach(m => { if (noteRose(m, fine, bin, top, MIC.want.concat([...MIC.got]).filter(x => x < m), app.concat(MIC.mine.filter(x => x.until > t && x.m < m).map(x => x.m)))) heard(m, ago, true); });
 }
 const FLUX = 0.3;    // how big a jump in new sound counts as a key strike
-const MIC = { want: null, big: null, bigSpec: null, ref: null, ref0: null, win: 0, got: new Set(), wrong: null, hitT: 0, spec: null, prev: null, prev2: null, stream: null, src: null, an: null, sink: null, buf: null, y: null, d: null, timer: 0, floor: 0.004, lows: [], arm: 0, skip: false, cand: null, candN: 0, last: null, held: [], showT: 0, ring: new Set(), ringN: 0, n: 0, strong: false, quietT: 0 };
+const MIC = { want: null, big: null, bigSpec: null, ref: null, ref0: null, win: 0, got: new Set(), wrong: null, hitT: 0, spec: null, prev: null, prev2: null, stream: null, src: null, an: null, sink: null, buf: null, y: null, d: null, timer: 0, floor: 0.004, lows: [], arm: 0, skip: false, cand: null, candN: 0, last: null, held: [], mine: [], showT: 0, ring: new Set(), ringN: 0, n: 0, strong: false, quietT: 0 };
 // A real piano can't tell us when a key goes up. A long note counts as let go once she plays another note
 // with the same hand (left hand below middle C), or that key again. Not on just any new sound: the
 // metronome's click, or her other hand, would end every long note before it could be held.
@@ -1346,7 +1374,11 @@ function frame(force) {
   // sounding notes on the sheet
   const playing = T.mode === 'play' && b >= T.from;
   const WG = waitGroup();   // Find the notes: the keys she has to press now
-  notesEl.forEach(n => n.el.classList.toggle('on', (playing && b >= n.t && b < n.t + n.d) || !!(WG && WG.some(x => x.p === n.part && Math.abs(x.t - n.t) < 1e-6))));
+  // The note to play now gets a light circle behind it (blue in the treble, orange in the bass).
+  notesEl.forEach(n => {
+    const on = (playing && b >= n.t && b < n.t + n.d) || !!(WG && WG.some(x => x.p === n.part && Math.abs(x.t - n.t) < 1e-6));
+    if (on !== !!n.on) { n.on = on; headDot(n.el, 'nowdot', on); if (LEARN) paintOk(n); }
+  });
   // keys: now + next per hand
   const marks = [], tx = [];
   for (const h of LEARN ? LEARN.hands : ['rh', 'lh']) {
@@ -1729,16 +1761,23 @@ function waitGroup() {
   return first ? L.notes.filter(x => !x.hit && Math.abs(x.t - first.t) < 1e-6) : [];
 }
 // A light green dot behind each note head she got right, so it stands out more than the colour alone.
-function gotIt(el, on) {
-  const had = el.querySelector('.gotit');
-  if (!on) { if (had) had.remove(); return; }
-  if (had) return;
+// A note she got right turns green, with a green dot, once the line has moved past it:
+// while it's the note to play now it keeps its blue or orange circle.
+function paintOk(n) {
+  const ok = !n.on && LEARN.notes.some(x => x.hit && x.p === n.part && Math.abs(x.t - n.t) < 1e-6);
+  n.el.classList.toggle('ok', ok);
+  headDot(n.el, 'gotit', ok);
+}
+function headDot(el, cls, on) {
+  const had = el.querySelectorAll('.' + cls);
+  if (!on) { had.forEach(c => c.remove()); return; }
+  if (had.length) return;
   const heads = el.querySelectorAll('.vf-notehead');
   heads.forEach(h => {
     const head = h.querySelector('path'); if (!head) return;   // the head itself, not the finger number drawn with it
     const b = head.getBBox(); if (!b.width) return;
     const c = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
-    c.setAttribute('class', 'gotit');
+    c.setAttribute('class', cls);
     c.setAttribute('cx', b.x + b.width / 2); c.setAttribute('cy', b.y + b.height / 2);
     c.setAttribute('rx', b.width * 1.05); c.setAttribute('ry', b.width * 1.05);
     el.insertBefore(c, el.firstChild);
@@ -1750,9 +1789,7 @@ function learnPaint() {
   notesEl.forEach(n => {
     n.el.classList.toggle('out', n.t < L.st.a - 1e-6 || n.t >= L.st.b - 1e-6);
     n.el.classList.toggle('rest', !L.hands.includes(n.part));   // the kitten's hand: no colour, no finger numbers
-    const ok = L.notes.some(x => x.hit && x.p === n.part && Math.abs(x.t - n.t) < 1e-6);
-    n.el.classList.toggle('ok', ok);
-    gotIt(n.el, ok);
+    paintOk(n);
   });
 }
 function say(st) {
@@ -1788,6 +1825,10 @@ function learnUI() {
     : st.k === 'wait' ? 'Start over'
     : st.k === 'listen' ? PLAY_IC + (L.msg ? 'Listen again' : 'Listen')
     : PLAY_IC + (L.msg ? 'Try again' : 'Play');
+  // The floating button (top bar hidden) does what the lesson's own button does.
+  const np = $('navPlay'), lbl = go.textContent;
+  np.hidden = go.hidden; np.innerHTML = playing ? STOP_IC : st.k === 'wait' ? '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.5h2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : PLAY_IC;
+  np.setAttribute('aria-label', lbl); np.title = lbl;
   const nx = $('lessonNext'), last = L.j === L.stop.steps.length - 1;
   nx.hidden = playing || !isDone(song.id, key, L.j);
   nx.textContent = !last ? 'Next: ' + L.stop.steps[L.j + 1].label
@@ -1818,10 +1859,6 @@ function learnTap(m, k, ago = 0) {
     const nx = L.notes.find(x => !x.hit);
     if (nx) T.pos = nx.t;
     else {
-  // The floating button (top bar hidden) does what the lesson's own button does.
-  const np = $('navPlay'), lbl = go.textContent;
-  np.hidden = go.hidden; np.innerHTML = playing ? STOP_IC : st.k === 'wait' ? '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.5h2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : PLAY_IC;
-  np.setAttribute('aria-label', lbl); np.title = lbl;
       L.wDone = true; const sk = markDone();
       L.msg = (L.miss ? '<b>You found every note!</b> Play it again, or go on when you’re ready.'
         : '<b>Every note right first time!</b> Purr-fect!') + skipNote(sk);
