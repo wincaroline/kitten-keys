@@ -347,10 +347,12 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
 body.nav-off .top{height:0;padding:0;border:0;overflow:hidden;visibility:hidden}
 .navShow{display:none;position:fixed;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:4;background:rgba(255,255,255,.92);box-shadow:0 6px 16px -8px rgba(22,51,107,.5)}
 body.in-song.nav-off .navShow{display:inline-grid}
-.navPlay{display:none;position:fixed;top:max(8px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 56px);z-index:4;width:48px;height:48px;border:0;border-radius:50%;background:var(--blue);place-items:center;box-shadow:0 4px 0 var(--deep),0 8px 18px -8px rgba(22,51,107,.6)}
-.navPlay:active{transform:translateY(2px);box-shadow:0 2px 0 var(--deep)}
+.navPlay{display:none;position:fixed;top:max(8px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 52px);z-index:4;width:44px;height:44px;border:0;border-radius:12px;background:var(--blue);color:#fff;place-items:center;box-shadow:0 6px 16px -8px rgba(22,51,107,.5)}
+.navPlay:active{background:var(--deep)}
 .navPlay svg{width:18px;height:18px}
-body.in-song.nav-off:not(.learn) .navPlay{display:inline-grid}
+body.in-song.nav-off .navPlay{display:inline-grid}
+body.in-song.nav-off .navPlay[hidden]{display:none}
+body.learn.nav-off .lesson{padding-right:calc(max(12px,env(safe-area-inset-right)) + 104px)}   /* clear of the floating buttons */
 </style>
 <section id="play" aria-label="Practice">
   <header class="top">
@@ -1807,6 +1809,10 @@ function learnTap(m, k, ago = 0) {
     const nx = L.notes.find(x => !x.hit);
     if (nx) T.pos = nx.t;
     else {
+  // The floating button (top bar hidden) does what the lesson's own button does.
+  const np = $('navPlay'), lbl = go.textContent;
+  np.hidden = go.hidden; np.innerHTML = playing ? STOP_IC : st.k === 'wait' ? '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.5h2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : PLAY_IC;
+  np.setAttribute('aria-label', lbl); np.title = lbl;
       L.wDone = true; const sk = markDone();
       L.msg = (L.miss ? '<b>You found every note!</b> Play it again, or go on when you’re ready.'
         : '<b>Every note right first time!</b> Purr-fect!') + skipNote(sk);
@@ -1853,7 +1859,7 @@ function ui() {
   $('playTx').textContent = p ? 'Pause' : 'Play';
   $('playIc').innerHTML = $('navPlay').innerHTML = p ? '<svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="1" width="4.5" height="14" rx="1.5" fill="#fff"/><rect x="9.5" y="1" width="4.5" height="14" rx="1.5" fill="#fff"/></svg>'
     : '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';
-  $('navPlay').setAttribute('aria-label', p ? 'Pause' : 'Play'); $('navPlay').title = p ? 'Pause' : 'Play';
+  $('navPlay').setAttribute('aria-label', p ? 'Pause' : 'Play'); $('navPlay').title = p ? 'Pause' : 'Play'; $('navPlay').hidden = false;
   $('bpm').value = S.bpm; $('bpmOut').textContent = S.bpm + ' bpm';
   $('learnPresets').innerHTML = LEARN_SPEEDS.map(([n, v, a]) => `<button class="pre" data-v="${v}" aria-pressed="${S.learnBpm === v}" aria-label="${n}" title="${n}">${SPEED_ART[a]}</button>`).join('');
   $('presets').innerHTML = PRESETS().map(([n, v, a]) => `<button class="pre" data-v="${v}" aria-pressed="${S.bpm === v}" aria-label="${n}" title="${n}">${SPEED_ART[a]}</button>`).join('');
@@ -1973,7 +1979,7 @@ function setNav(off) {
 }
 document.body.classList.toggle('nav-off', !!S.navOff);
 $('navHide').addEventListener('click', () => { setNav(true); $('navShow').focus(); });
-$('navPlay').addEventListener('click', () => $('playBtn').click());   // the floating Play/Pause, while the bar is hidden
+$('navPlay').addEventListener('click', () => $(LEARN ? 'lessonGo' : 'playBtn').click());   // the floating Play/Pause, while the bar is hidden
 $('navShow').addEventListener('click', () => { setNav(false); $('navHide').focus(); });
 let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => song && !GAME && render(), 120); }).observe($('sheetWrap'));
 new ResizeObserver(() => { if (song && GAME) { sizeLane(); gameDraw(); } }).observe($('laneWrap'));
