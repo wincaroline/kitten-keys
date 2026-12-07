@@ -368,6 +368,14 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
         <div class="presets" id="presets"></div>
       </div>
     </section>
+    <section class="only-learn">
+      <span class="grp">Learn</span>
+      <div class="tempo" role="group" aria-label="Learning speed">
+        <span>Speed</span>
+        <div class="presets" id="learnPresets"></div>
+      </div>
+      <button class="tg" data-k="learnFingers" aria-pressed="true">Finger numbers</button>
+    </section>
     <section>
       <span class="grp">Hear</span>
       <button class="tg no-learn" data-k="hearPiano" aria-pressed="true">Piano</button>
@@ -480,7 +488,7 @@ body.game .lane{display:block}
 .pop.ok{color:var(--mute)}
 .pop.held{color:var(--ok);font-size:26px}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}20%{opacity:1;transform:translate(-50%,0) scale(1.12)}100%{opacity:0;transform:translate(-50%,-56px) scale(1)}}
-body.game .only-sheet,body:not(.game) .only-game{display:none}
+body.game .only-sheet,body:not(.game) .only-game,body:not(.learn) .only-learn{display:none}
 body.game:not(.glh) .legend .l{display:none}
 body.game .keys{height:clamp(130px,24vh,210px)}
 body.game .wk{font-size:17px;color:#7d8fae}
@@ -647,8 +655,9 @@ const SPEED_ART = {
   turtle: `<svg viewBox="0 0 52 32" aria-hidden="true"><g stroke="#16336b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 14h4M1 20h3" opacity=".45"/><path d="M9 21 5 23" /><path d="M13 22l-4 7h5l3-6M33 22l6 6h4l-5-7" fill="#8fd18f"/><path d="M38 17q3-6 8-5.5a4.5 4.5 0 0 1 0 9q-4 .5-8-1.5" fill="#8fd18f"/><path d="M7 22.5Q7 6 24 6t17 16.5z" fill="#2f9e6e"/><path d="M15 22.5 18 13h12l3 9.5M18 13l-3-5.5M30 13l3-5.5" fill="none" opacity=".55"/></g><circle cx="46" cy="15" r="1.7" fill="#16336b"/></svg>`,
   cat: `<svg viewBox="0 0 52 32" aria-hidden="true"><g stroke="#16336b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12h5M0 18h5M2 24h4" opacity=".45"/><path d="M12 15Q6 12 7 5" fill="none"/><path d="M15 20l-7 7M18 21l-3 8M33 21l6 7M30 22l4 7" fill="none"/><ellipse cx="24" cy="17.5" rx="12" ry="6.5" fill="#ffb347"/><path d="M35 11l1-7 5 4.5h3l4-4.5 1 7.5a7.5 7.5 0 1 1-14-.5z" fill="#ffb347"/><path d="M20 12v5M25 11.5v5" opacity=".55"/></g><circle cx="44" cy="13.5" r="1.6" fill="#16336b"/><circle cx="48.5" cy="13.5" r="1.6" fill="#16336b"/><path d="M45 17.5q1.3 1.2 2.6 0" stroke="#16336b" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>`
 };
+const LEARN_SPEEDS = [['Very slow', 50, 'snail'], ['Slow', 60, 'turtle'], ['A bit faster', 72, 'cat']];
 const PRESETS = () => [['Very slow', 60, 'snail'], ['Kinda slow', 80, 'turtle'], ['Normal', song ? song.bpm : 104, 'cat']];
-const DEF = { bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, showViolin: true, hlPiano: true, gameLh: false, fingers: true, volPiano: 100, volViolin: 70 };
+const DEF = { bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, showViolin: true, hlPiano: true, gameLh: false, fingers: true, learnBpm: 60, learnFingers: true, volPiano: 100, volViolin: 70 };
 let S = { ...DEF };
 try { Object.assign(S, JSON.parse(localStorage.getItem('kk-settings') || '{}')); } catch (e) {}
 // One-time switch: Violin now starts on, even where an older save had it off.
@@ -835,7 +844,7 @@ function setBpm(v) {
 
 /* ---------- Finger numbers (each hand: 1 = thumb … 5 = little finger) ---------- */
 const fingersOf = (s, h = 'rh') => (s[h === 'lh' ? 'lfingers' : 'fingers'] || '').split(/[|\s]+/).filter(Boolean);
-const showFingers = () => !!(LEARN || S.fingers);
+const showFingers = () => !!(LEARN ? S.learnFingers : S.fingers);
 const fingerAt = (t, h = 'rh') => { const i = song[h].findIndex(n => Math.abs(n[0] - t) < 1e-6); return i < 0 ? '' : fingersOf(song, h)[i] || ''; };
 
 /* ---------- Sheet music (VexFlow) ---------- */
@@ -1240,7 +1249,8 @@ function frame(force) {
       if (c.startsWith('now') && !prevNow.has(`${m},${c},${t}`)) { void k.offsetWidth; k.classList.add('hit'); }
       if (showFingers()) { const f = fingerAt(t, / l\b/.test(c) ? 'lh' : 'rh'); if (f) k.dataset.f = f; }
     });
-    const both = WG && LEARN.hands.length > 1, play = x => `<b>${NAMES[x.m % 12]}</b>` + (both ? ` (${x.p === 'lh' ? 'left' : 'right'} hand, finger <b>${fingerAt(x.t, x.p) || '?'}</b>)` : ` with finger <b>${fingerAt(x.t, x.p) || '?'}</b>`);
+    const both = WG && LEARN.hands.length > 1, play = x => `<b>${NAMES[x.m % 12]}</b>` + (!showFingers() ? (both ? ` (${x.p === 'lh' ? 'left' : 'right'} hand)` : '')
+      : both ? ` (${x.p === 'lh' ? 'left' : 'right'} hand, finger <b>${fingerAt(x.t, x.p) || '?'}</b>)` : ` with finger <b>${fingerAt(x.t, x.p) || '?'}</b>`);
     $('nextTx').innerHTML = WG ? (WG.length ? 'Play ' + WG.map(play).join(' and ') + (WG.length > 1 ? ' together' : '') : 'You found them all!')
       : tx.length ? 'Next: ' + tx.join(' · ') : 'Last note — well done!';
   }
@@ -1452,7 +1462,7 @@ try { LP = JSON.parse(localStorage.getItem('kk-learn') || '{}'); } catch (e) {}
 const saveLP = () => { try { localStorage.setItem('kk-learn', JSON.stringify(LP)); } catch (e) {} };
 const PAW = '<svg viewBox="0 0 24 24" aria-hidden="true"%s><ellipse cx="12" cy="16.5" rx="5.2" ry="4.3"/><circle cx="5.3" cy="10.5" r="2.3"/><circle cx="9.4" cy="6" r="2.4"/><circle cx="14.6" cy="6" r="2.4"/><circle cx="18.7" cy="10.5" r="2.3"/></svg>';
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>';
-const SLOW = 60, HIT = 0.35;   // learning speed (bpm); how early/late a note can be and still count (seconds)
+const HIT = 0.35;   // how early/late a note can be and still count (seconds)
 
 // track: 'rh' (right hand) or 'both'. Step: k = listen | wait | beat; h = the hands she plays.
 function stopsFor(s, track = 'rh') {
@@ -1571,7 +1581,7 @@ function learnStep(j) {
   events = parts.flatMap(p => song[p].filter(inside).map(n => ({ t: n[0], d: n[1], m: n[2], p }))).sort((x, y) => x.t - y.t);
   L.notes = L.hands.flatMap(p => song[p].filter(inside).map(n => ({ t: n[0], d: n[1], m: n[2], p, hit: false }))).sort((x, y) => x.t - y.t);
   END = st.b; T.pos = st.k === 'wait' ? L.notes[0].t : st.a; lastBar = -1;
-  S.bpm = st.k === 'listen' ? Math.min(song.bpm, 84) : SLOW;
+  S.bpm = st.k === 'listen' ? Math.min(song.bpm, 84) : S.learnBpm;   // she picks the playing speed in Settings
   const r = [Math.floor(st.a / bt + 1e-6), Math.ceil(st.b / bt - 1e-6)];
   if (!RANGE || RANGE[0] !== r[0] || RANGE[1] !== r[1]) { RANGE = r; render(); } else learnPaint();
   $('sheetWrap').scrollTo({ top: 0 });
@@ -1701,6 +1711,7 @@ function ui() {
   $('playIc').innerHTML = p ? '<svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="1" width="4.5" height="14" rx="1.5" fill="#fff"/><rect x="9.5" y="1" width="4.5" height="14" rx="1.5" fill="#fff"/></svg>'
     : '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';
   $('bpm').value = S.bpm; $('bpmOut').textContent = S.bpm + ' bpm';
+  $('learnPresets').innerHTML = LEARN_SPEEDS.map(([n, v, a]) => `<button class="pre" data-v="${v}" aria-pressed="${S.learnBpm === v}" aria-label="${n}" title="${n}">${SPEED_ART[a]}</button>`).join('');
   $('presets').innerHTML = PRESETS().map(([n, v, a]) => `<button class="pre" data-v="${v}" aria-pressed="${S.bpm === v}" aria-label="${n}" title="${n}">${SPEED_ART[a]}</button>`).join('');
   document.querySelectorAll('.tg[data-k]').forEach(t => t.setAttribute('aria-pressed', !!S[t.dataset.k]));
   if (GAME) gameFrame(); else frame(true);
@@ -1715,6 +1726,11 @@ $('bpm').addEventListener('input', e => setBpm(+e.target.value));
 $('slower').addEventListener('click', () => setBpm(S.bpm - 4));
 $('faster').addEventListener('click', () => setBpm(S.bpm + 4));
 $('presets').addEventListener('click', e => { const b = e.target.closest('.pre'); if (b) setBpm(+b.dataset.v); });
+$('learnPresets').addEventListener('click', e => {
+  const b = e.target.closest('.pre'); if (!b) return;
+  S.learnBpm = +b.dataset.v;
+  if (LEARN && LEARN.st && LEARN.st.k !== 'listen') setBpm(S.learnBpm); else { save(); ui(); }
+});
 ['volPiano', 'volViolin'].forEach(k => {
   $(k).value = S[k]; $(k + 'Out').textContent = S[k] + '%';
   $(k).addEventListener('input', e => {
@@ -1725,7 +1741,7 @@ $('presets').addEventListener('click', e => { const b = e.target.closest('.pre')
 document.querySelectorAll('.tg[data-k]').forEach(t => t.addEventListener('click', () => {
   const k = t.dataset.k; S[k] = !S[k]; save();
   if (k === 'metro') freeMetro(S.metro && T.mode !== 'play');
-  if (k === 'showViolin' || (k === 'fingers' && !GAME)) render();
+  if (k === 'showViolin' || (k === 'fingers' && !GAME) || k === 'learnFingers') render();
   if (k === 'hlPiano') { const s = $('score').querySelector('svg'); if (s) s.classList.toggle('hl', S.hlPiano); }
   if ((k === 'hearPiano' || k === 'hearViolin') && T.mode === 'play') silence();
   if (k === 'gameLh' && GAME) { open(song.id, true); return; }
