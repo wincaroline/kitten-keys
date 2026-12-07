@@ -352,9 +352,11 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
 @media(max-width:380px){.ttl{display:none}.back{margin-right:auto}}
 /* Hide bar: the top bar folds away for more sheet music; a small floating button brings it back. */
 body:not(.learn).nav-off .top{height:0;padding:0;border:0;overflow:hidden;visibility:hidden}
-.navShow{display:none;position:fixed;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:4;background:rgba(255,255,255,.92);box-shadow:0 6px 16px -8px rgba(22,51,107,.5)}
+/* While the top bar is hidden, Play and Show sit side by side in the top-right corner. */
+.navFloat{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:4;display:flex;gap:8px}
+.navShow{display:none;flex:none;padding:0;background:rgba(255,255,255,.92);box-shadow:0 6px 16px -8px rgba(22,51,107,.5)}
 body.in-song.nav-off:not(.learn) .navShow{display:inline-grid}
-.navPlay{display:none;position:fixed;top:max(8px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 52px);z-index:4;width:44px;height:44px;border:0;border-radius:12px;background:var(--blue);color:#fff;place-items:center;box-shadow:0 6px 16px -8px rgba(22,51,107,.5)}
+.navPlay{display:none;flex:none;padding:0;width:44px;height:44px;border:0;border-radius:12px;background:var(--blue);color:#fff;place-items:center;box-shadow:0 6px 16px -8px rgba(22,51,107,.5)}
 .navPlay:active{background:var(--deep)}
 .navPlay svg{width:18px;height:18px}
 body.in-song.nav-off:not(.learn) .navPlay{display:inline-grid}
@@ -373,8 +375,10 @@ body.in-song.nav-off .navPlay[hidden]{display:none}
       <button class="ic" id="navHide" aria-label="Hide the top bar" title="Hide the top bar"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 11.5 9 6.5l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
   </header>
+  <div class="navFloat">
   <button class="navPlay" id="navPlay" aria-label="Play" title="Play"></button>
   <button class="ic navShow" id="navShow" aria-label="Show the top bar" title="Show the top bar"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 6.5 9 11.5l5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
   <div class="scrim" id="setScrim"></div>
   <aside class="setp" id="setPanel" aria-label="Settings">
     <header><h2>Settings</h2><button class="ic" id="setClose" aria-label="Close settings"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></header>
@@ -602,6 +606,8 @@ body.listening:not(.learn):not(.game) .khead{margin-bottom:4px}
 .res dd{margin:0;font-size:24px;font-weight:800;color:var(--deep)}
 .res .acts{display:flex;gap:10px}
 .res .acts .big{flex:1;min-width:0}
+#peAgain{width:100%;margin-bottom:10px}
+.res .acts.pe .big{padding-left:6px;padding-right:6px}
 .big.sec{background:#fff;color:var(--deep);border:1.5px solid var(--line);box-shadow:0 4px 0 var(--line)}
 </style>
 <dialog class="a2hs res" id="result" aria-labelledby="resT">
@@ -622,6 +628,26 @@ body.listening:not(.learn):not(.game) .khead{margin-bottom:4px}
   <div class="acts">
     <button class="big sec" id="resDone" type="button">Done</button>
     <button class="big" id="resAgain" type="button">Play again</button>
+  </div>
+</dialog>
+<dialog class="a2hs res" id="playEnd" aria-labelledby="peT">
+  <svg class="rcat" viewBox="0 0 150 112" aria-hidden="true">
+    <g class="crown"><path d="M52 22 58 4l10 12 7-14 7 14 10-12 6 18z" fill="#ffb347" stroke="#e0902a" stroke-width="2" stroke-linejoin="round"/></g>
+    <circle cx="75" cy="66" r="36" fill="#16336b"/>
+    <path d="M44 56 44 18l26 22zM106 56l0-38-26 22z" fill="#16336b"/>
+    <path d="M51 44l1-16 12 11zM99 44l-1-16-12 11z" fill="#ef8f6a" opacity=".85"/>
+    <path d="M56 66q5-6 10 0M84 66q5-6 10 0" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    <path d="M71 74h8l-4 4z" fill="#ef8f6a"/>
+    <path d="M67 82q8 8 16 0" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <circle cx="52" cy="80" r="5" fill="#ef8f6a" opacity=".5"/><circle cx="98" cy="80" r="5" fill="#ef8f6a" opacity=".5"/>
+  </svg>
+  <h2 id="peT">Purr-fect!</h2>
+  <p class="say" id="peSay"></p>
+  <button class="big" id="peAgain" type="button">Play again</button>
+  <div class="acts pe">
+    <button class="big sec" id="peLearn" type="button">Learn</button>
+    <button class="big sec" id="peGame" type="button">Game</button>
+    <button class="big sec" id="peSongs" type="button">Songs</button>
   </div>
 </dialog>
 <script>
@@ -902,7 +928,9 @@ const fingerAt = (t, h = 'rh') => { const i = song[h].findIndex(n => Math.abs(n[
 
 /* ---------- Sheet music (VexFlow) ---------- */
 let VF = null, notesEl = [], systems = [], bpr = 4, scale = 1;
-const DUR = { 4: 'w', 3: 'h', 2: 'h', 1.5: 'q', 1: 'q', 0.5: '8' };
+// Dotted notes need the 'd': without it the music engine counts a dotted half as 2 beats (and a dotted
+// quarter as 1), so the notes after it line up with the wrong beat of the other staves.
+const DUR = { 4: 'w', 3: 'hd', 2: 'h', 1.5: 'qd', 1: 'q', 0.5: '8' };
 function restFill(gap, clef) {
   const out = [];
   for (const d of [4, 2, 1, 0.5]) while (gap >= d - 1e-6) { out.push(new VF.StaveNote({ keys: [clef === 'bass' ? 'd/3' : 'b/4'], duration: DUR[d] + 'r', clef })); gap -= d; }
@@ -1360,7 +1388,7 @@ function frame(force) {
   if (T.mode === 'play' && b >= END + 0.2) {
     if (LEARN) { T.pos = LEARN.st.a; stop(false); learnEnded(); return; }
     if (!GAME && T.from < song.beats && !PLAYED[song.id]) { PLAYED[song.id] = 1; try { localStorage.setItem('kk-played', JSON.stringify(PLAYED)); } catch (e) {} }   // Just Play, start to finish
-    T.pos = 0; stop(false); T.pos = 0; showToast(); b = 0;
+    T.pos = 0; stop(false); T.pos = 0; playEnd(); b = 0;
   }
   const songB = T.mode === 'play' ? b : T.pos;
   // cursor
@@ -1617,7 +1645,16 @@ function gameFinish() {
   const d = $('result'); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
   ui();
 }
-function closeResult() { const d = $('result'); if (d.open) { if (d.close) d.close(); else d.removeAttribute('open'); } }
+function closeResult() { ['result', 'playEnd'].forEach(id => { const d = $(id); if (d.open) { if (d.close) d.close(); else d.removeAttribute('open'); } }); }
+// End of Just Play: play again, try another way of playing this song, or go back to the songs.
+function playEnd() {
+  $('peSay').textContent = `You played all of ${song.title}.`;
+  const d = $('playEnd'); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
+}
+$('peAgain').addEventListener('click', () => { closeResult(); if (T.mode !== 'play') $('playBtn').click(); });
+$('peLearn').addEventListener('click', () => { const id = song.id; closeResult(); location.hash = id + '/learn'; });
+$('peGame').addEventListener('click', () => { const id = song.id; closeResult(); location.hash = id + '/game'; });
+$('peSongs').addEventListener('click', () => { closeResult(); location.hash = ''; });
 $('resAgain').addEventListener('click', () => { closeResult(); gameReset(); ui(); play(); });
 $('resDone').addEventListener('click', () => { closeResult(); location.hash = ''; });
 
