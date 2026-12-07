@@ -160,6 +160,7 @@ body.in-pick #pick{display:flex}
 .mode .tag .st{display:inline-flex;gap:1px}
 .mode .tag .st svg{fill:#d9e2ef}
 .mode .tag .st svg.on{fill:#ffb347}
+.clearsaves{display:block;margin:18px auto 0;background:none;border:0;padding:8px 12px;color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 </style>
 <div id="pick">
  <div class="pickbox" role="dialog" aria-modal="true" aria-labelledby="pickH">
@@ -236,6 +237,7 @@ body.in-pick #pick{display:flex}
       <span class="txt"><h2>Just Play</h2><p>Read the sheet music and play along with the moving line.</p><span class="tag best" id="playTag" hidden></span></span>
     </button>
   </div>
+  <button class="clearsaves" id="clearSaves" type="button" hidden>Clear all saves</button>
  </div>
 </div>
 
@@ -611,6 +613,7 @@ body.listening:not(.learn):not(.game) .khead{margin-bottom:4px}
 .res .acts .big{flex:1;min-width:0}
 #peAgain{width:100%;margin-bottom:10px}
 .res .acts.pe .big{padding-left:6px;padding-right:6px}
+.res.shut{display:none!important}
 .big.sec{background:#fff;color:var(--deep);border:1.5px solid var(--line);box-shadow:0 4px 0 var(--line)}
 </style>
 <dialog class="a2hs res" id="result" aria-labelledby="resT">
@@ -1646,14 +1649,27 @@ function gameFinish() {
   $('resStats').innerHTML = [['Perfect', H.perfect], ['Good', H.good], ['OK', H.ok], ['Missed', H.miss]].map(([a, v]) => `<div><dt>${a}</dt><dd>${v}</dd></div>`).join('') +
     (longs ? `<div class="held"><dt>Long notes held</dt><dd>${H.held} of ${longs}</dd></div>` : '');
   $('result').classList.toggle('top', r === 3);
-  const d = $('result'); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
+  openDlg('result');
   ui();
 }
-function closeResult() { ['result', 'playEnd'].forEach(id => { const d = $(id); if (d.open) { if (d.close) d.close(); else d.removeAttribute('open'); } }); }
+// Open / close the end-of-song cards. Safari 16 on the iPad could leave a closed card drawn
+// in the page (seen by scrolling down), so closing also takes away "open" and hides it outright.
+function openDlg(id) {
+  const d = $(id); d.classList.remove('shut');
+  if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
+}
+function closeResult() {
+  ['result', 'playEnd'].forEach(id => {
+    const d = $(id);
+    if (d.open && d.close) { try { d.close(); } catch (e) {} }
+    d.removeAttribute('open'); d.classList.add('shut');
+  });
+}
 // End of Just Play: play again, try another way of playing this song, or go back to the songs.
 function playEnd() {
   $('peSay').textContent = `You played all of ${song.title}.`;
-  const d = $('playEnd'); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
+  if (GAME || LEARN) return;   // Game and Learn have their own endings
+  openDlg('playEnd');
 }
 $('peAgain').addEventListener('click', () => { closeResult(); if (T.mode !== 'play') $('playBtn').click(); });
 $('peLearn').addEventListener('click', () => { const id = song.id; closeResult(); location.hash = id + '/learn'; });
@@ -2055,6 +2071,7 @@ function route() {
   lt.hidden = !nd; lt.classList.toggle('won', nb === n);
   lt.innerHTML = nb === n ? CHK + 'All learned with both hands!' : nb ? `Both hands: ${nb} of ${n} parts` : nd === n ? 'Right hand learned!' : `${nd} of ${n} parts learned`;
   const pt = $('playTag'); pt.hidden = !PLAYED[s.id]; pt.classList.add('won'); pt.innerHTML = CHK + 'Played all the way through!';
+  $('clearSaves').hidden = best == null && !PLAYED[s.id] && !LP[s.id];
   document.body.classList.add('in-pick'); document.title = s.title + ' · Kitten Keys';
   $('pick').scrollTop = 0;
 }
@@ -2077,6 +2094,15 @@ function open(id, game) {
   } else if (LEARN) fitKeys(LEARN.keys);
   else { fitKeys(songKeys(s, ['rh', 'lh'])); render(); ui(); }
 }
+// Clear all saves: forget this song's Learn parts, Game best and Just Play tick (a grown-up's button, so it asks first).
+$('clearSaves').addEventListener('click', () => {
+  const s = SONGS.find(x => x.id === pickId);
+  if (!s || !confirm('Clear all saves for ' + s.title + '? Learn, Game and Just Play progress for this song will be erased.')) return;
+  delete LP[s.id]; delete BEST[s.id]; delete PLAYED[s.id];
+  saveLP();
+  try { localStorage.setItem('kk-best', JSON.stringify(BEST)); localStorage.setItem('kk-played', JSON.stringify(PLAYED)); } catch (e) {}
+  route();
+});
 $('back').addEventListener('click', () => { location.hash = song && LEARN ? lessonHash(song.id, LEARN.track) : ''; });
 addEventListener('hashchange', route);
 // Hide bar: fold the top bar away (and remember it), or bring it back.
