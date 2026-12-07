@@ -390,6 +390,7 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
       <span class="grp">Volume</span>
       <label class="tempo vol"><span>Piano</span><input type="range" id="volPiano" min="0" max="100" step="5" aria-label="Piano volume"><output id="volPianoOut"></output></label>
       <label class="tempo vol"><span>Violin</span><input type="range" id="volViolin" min="0" max="100" step="5" aria-label="Violin volume"><output id="volViolinOut"></output></label>
+      <label class="tempo vol"><span>Metronome</span><input type="range" id="volMetro" min="0" max="100" step="5" aria-label="Metronome volume"><output id="volMetroOut"></output></label>
     </section>
     <section class="only-game">
       <span class="grp">Game</span>
@@ -663,7 +664,7 @@ const SPEED_ART = {
 };
 const LEARN_SPEEDS = [['Very slow', 50, 'snail'], ['Slow', 60, 'turtle'], ['A bit faster', 72, 'cat']];
 const PRESETS = () => [['Very slow', 60, 'snail'], ['Kinda slow', 80, 'turtle'], ['Normal', song ? song.bpm : 104, 'cat']];
-const DEF = { bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, showViolin: true, hlPiano: true, gameLh: false, fingers: true, learnBpm: 60, learnFingers: true, volPiano: 100, volViolin: 70 };
+const DEF = { bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, showViolin: true, hlPiano: true, gameLh: false, fingers: true, learnBpm: 60, learnFingers: true, volPiano: 100, volViolin: 70, volMetro: 100 };
 let S = { ...DEF };
 try { Object.assign(S, JSON.parse(localStorage.getItem('kk-settings') || '{}')); } catch (e) {}
 // One-time switch: Violin now starts on, even where an older save had it off.
@@ -691,7 +692,7 @@ $('pickBack').addEventListener('click', () => { location.hash = ''; });
 $('pick').addEventListener('click', e => { if (e.target === $('pick')) location.hash = ''; });
 
 /* ---------- Audio ---------- */
-let ac, master, pianoBus, violinBus;
+let ac, master, pianoBus, violinBus, metroBus;
 // Each part's volume (0-100) becomes a gain; squared so the slider feels even to the ear.
 const vol = k => (S[k] / 100) ** 2;
 const live = new Set();
@@ -703,6 +704,7 @@ function audio() {
     master.connect(comp); comp.connect(ac.destination);
     pianoBus = ac.createGain(); pianoBus.gain.value = vol('volPiano'); pianoBus.connect(master);
     violinBus = ac.createGain(); violinBus.gain.value = vol('volViolin'); violinBus.connect(master);
+    metroBus = ac.createGain(); metroBus.gain.value = vol('volMetro'); metroBus.connect(master);   // metronome and count-in clicks
   }
   if (ac.state !== 'running') ac.resume();
   return ac;
@@ -781,7 +783,7 @@ function click(t, accent) {
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(accent ? 0.5 : 0.3, t + 0.002);
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-  o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.06);
+  o.connect(g); g.connect(metroBus); o.start(t); o.stop(t + 0.06);
 }
 function silence() {
   if (!ac) return;
@@ -1811,11 +1813,11 @@ $('learnPresets').addEventListener('click', e => {
   S.learnBpm = +b.dataset.v;
   if (LEARN && LEARN.st && LEARN.st.k !== 'listen') setBpm(S.learnBpm); else { save(); ui(); }
 });
-['volPiano', 'volViolin'].forEach(k => {
+['volPiano', 'volViolin', 'volMetro'].forEach(k => {
   $(k).value = S[k]; $(k + 'Out').textContent = S[k] + '%';
   $(k).addEventListener('input', e => {
     S[k] = +e.target.value; save(); $(k + 'Out').textContent = S[k] + '%';
-    if (ac) (k === 'volPiano' ? pianoBus : violinBus).gain.setTargetAtTime(vol(k), ac.currentTime, 0.03);
+    if (ac) ({ volPiano: pianoBus, volViolin: violinBus, volMetro: metroBus })[k].gain.setTargetAtTime(vol(k), ac.currentTime, 0.03);
   });
 });
 document.querySelectorAll('.tg[data-k]').forEach(t => t.addEventListener('click', () => {
