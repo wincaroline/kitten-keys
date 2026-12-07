@@ -695,16 +695,18 @@ const SPEED_ART = {
 const normalBpm = () => song ? song.bpm : 104;
 const SPEED_BPM = a => Math.max(40, normalBpm() - ({ snail: 50, turtle: 25, cat: 0 })[a]);
 const LEARN_SPEEDS = [['Very slow', 'snail'], ['Slow', 'turtle'], ['Normal', 'cat']];
-const learnBpm = () => SPEED_BPM(S.learnSpeed in { snail: 1, turtle: 1, cat: 1 } ? S.learnSpeed : 'snail');
+const learnBpm = () => SPEED_BPM(S.learnSpeed in { snail: 1, turtle: 1, cat: 1 } ? S.learnSpeed : 'turtle');
 const PRESETS = [['Very slow', 'snail'], ['Kinda slow', 'turtle'], ['Normal', 'cat']];
-const DEF = { navOff: false, bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, showViolin: true, hlPiano: true, gameLh: false, fingers: true, speed: 'turtle', learnSpeed: 'snail', learnFingers: true, volPiano: 100, volViolin: 70, volMetro: 100 };
+const DEF = { navOff: false, bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, showViolin: true, hlPiano: true, gameLh: false, fingers: true, speed: 'turtle', learnSpeed: 'turtle', learnFingers: true, volPiano: 100, volViolin: 70, volMetro: 100 };
 let S = { ...DEF };
 try { Object.assign(S, JSON.parse(localStorage.getItem('kk-settings') || '{}')); } catch (e) {}
 // One-time switch: Violin now starts on, even where an older save had it off.
 // Learn speed used to be saved as a number; keep her pick (the old 72 was the cat).
 if (S.learnBpm) { S.learnSpeed = S.learnBpm <= 50 ? 'snail' : S.learnBpm >= 72 ? 'cat' : 'turtle'; delete S.learnBpm; }
-// Speeds are remembered as animals now (speed is '' when she sets her own with the slider), and Learn starts on the snail.
-if (!S.v3) { S.speed = 'turtle'; S.learnSpeed = 'snail'; S.v3 = true; try { localStorage.setItem('kk-settings', JSON.stringify(S)); } catch (e) {} }
+// Speeds are remembered as animals now (speed is '' when she sets her own with the slider).
+if (!S.v3) { S.speed = 'turtle'; S.v3 = true; try { localStorage.setItem('kk-settings', JSON.stringify(S)); } catch (e) {} }
+// Learn starts on the turtle (the snail was too slow).
+if (!S.v4) { S.learnSpeed = 'turtle'; S.v4 = true; try { localStorage.setItem('kk-settings', JSON.stringify(S)); } catch (e) {} }
 if (!S.v2) { S.hearViolin = true; S.v2 = true; try { localStorage.setItem('kk-settings', JSON.stringify(S)); } catch (e) {} }
 let LEARN = null, RANGE = null, userBpm = S.bpm;   // Learn sets its own speeds; userBpm is the one she picked
 const save = () => { if (!LEARN) userBpm = S.bpm; try { localStorage.setItem('kk-settings', JSON.stringify({ ...S, bpm: userBpm })); } catch (e) {} };
