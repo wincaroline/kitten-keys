@@ -2089,6 +2089,7 @@ function open(id, game) {
   const parts = GAME ? (S.gameLh ? ['violin'] : ['violin', 'lh']) : ['violin', 'rh', 'lh'];
   events = parts.flatMap(p => s[p].map(n => ({ t: n[0], d: n[1], m: n[2], p }))).sort((a, b) => a.t - b.t);
   END = s.bars * s.beats;
+  document.body.classList.toggle('nav-off', GAME || !!S.navOff);   // the game always opens with the top bar folded away
   document.body.classList.add('in-song'); document.body.classList.toggle('game', GAME); document.body.classList.toggle('learn', !!LEARN); document.body.classList.toggle('glh', !!S.gameLh);
   document.title = s.title + ' · Kitten Keys';
   $('songTitle').textContent = s.title; $('sheetTitle').textContent = s.title; $('sheetBy').textContent = s.by;
@@ -2124,7 +2125,7 @@ $('back').addEventListener('click', () => { location.hash = song && LEARN ? less
 addEventListener('hashchange', route);
 // Hide bar: fold the top bar away (and remember it), or bring it back.
 function setNav(off) {
-  S.navOff = off; save();
+  if (!GAME) { S.navOff = off; save(); }   // only Just Play remembers it; the game starts hidden every time
   document.body.classList.toggle('nav-off', off);
   if (off && document.body.classList.contains('set-open')) $('setBtn').click();
 }
