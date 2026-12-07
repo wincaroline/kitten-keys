@@ -472,7 +472,8 @@ body.game .wk{font-size:17px;color:#7d8fae}
 .legend span.l::before{background:var(--peach)}
 .keys{position:relative;display:flex;height:clamp(110px,18vh,160px);max-width:1180px;margin:0 auto;user-select:none;touch-action:manipulation}
 .wk{flex:1;border:1.5px solid #c9d6ea;border-top:0;margin-left:-1.5px;border-radius:0 0 9px 9px;background:#fff;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:6px;font-size:13px;font-weight:800;color:#9aabc6;transition:background .08s}
-.wk:first-child{margin-left:0}
+.wk:first-child,.kgap+.wk{margin-left:0}
+.kgap{display:grid;place-items:center;color:#9aabc6;font-size:22px;font-weight:800;border-top:0}
 .wk small{font-size:10px;font-weight:700;color:var(--mute);line-height:1}
 .bk{position:absolute;top:0;height:60%;background:var(--deep);border-radius:0 0 6px 6px;z-index:2;transition:background .08s}
 .wk.nx,.bk.nx{background:var(--blue2);box-shadow:inset 0 0 0 2.5px var(--blue)}
@@ -896,13 +897,33 @@ function beatXY(b) {
 
 /* ---------- Keyboard ---------- */
 const LO = 36, HI = 72;
-function buildKeys(lo = LO, hi = HI) {
-  const white = [], black = [];
-  for (let m = lo; m <= hi; m++) (NAMES[m % 12].includes('#') ? black : white).push(m);
-  const ww = 100 / white.length;
-  $('keys').innerHTML = white.map(m => `<div class="wk" data-m="${m}">${NAMES[m % 12]}${m === 60 ? '<small>middle</small>' : ''}</div>`).join('') +
-    black.map(m => `<div class="bk" data-m="${m}" style="left:${(white.indexOf(m - 1) + 1) * ww - ww * 0.3}%;width:${ww * 0.6}%"></div>`).join('');
+const isBlack = m => NAMES[m % 12].includes('#');
+// ranges: [[lo, hi], …] of keys to draw, low to high. Between two ranges a small "⋯" gap stands for the keys left out.
+function buildKeys(ranges = [[LO, HI]]) {
+  const GAP = 0.6, row = [], black = [];   // widths in white-key units
+  let x = 0;
+  ranges.forEach(([lo, hi], i) => {
+    if (i) { row.push({ gap: true }); x += GAP; }
+    for (let m = lo; m <= hi; m++) {
+      if (isBlack(m)) black.push({ m, x });          // a black key sits on the line before the next white key
+      else { row.push({ m }); x += 1; }
+    }
+  });
+  const u = 100 / x;
+  $('keys').innerHTML = row.map(k => k.gap ? `<div class="kgap" style="flex:${GAP} 1 0" aria-hidden="true">⋯</div>`
+      : `<div class="wk" data-m="${k.m}" style="flex:1 1 0">${NAMES[k.m % 12]}${k.m === 60 ? '<small>middle</small>' : ''}</div>`).join('') +
+    black.map(k => `<div class="bk" data-m="${k.m}" style="left:${(k.x - 0.3) * u}%;width:${0.6 * u}%"></div>`).join('');
 }
+// Just the keys a song uses: lowest to highest note of each hand. Hands far apart get a gap instead of the unused keys between.
+function fitKeys(hands) {
+  const rs = hands.filter(l => l.length).map(l => [Math.min(...l), Math.max(...l)]).sort((a, z) => a[0] - z[0]);
+  rs.forEach(r => { if (isBlack(r[0])) r[0]--; if (isBlack(r[1])) r[1]++; });   // start and end on a white key
+  const whitesBetween = (a, b) => { let n = 0; for (let m = a + 1; m < b; m++) if (!isBlack(m)) n++; return n; };
+  const out = [];
+  rs.forEach(r => { const p = out[out.length - 1]; if (p && whitesBetween(p[1], r[0]) < 3) p[1] = Math.max(p[1], r[1]); else out.push(r.slice()); });
+  buildKeys(out);
+}
+const songKeys = (s, parts) => parts.map(p => s[p].map(n => n[2]));
 const keyEl = m => $('keys').querySelector(`[data-m="${m}"]`);
 /* Each finger (or the mouse) that is down: its ringing note, and the game note it is holding. */
 const fingers = new Map();
@@ -1045,13 +1066,7 @@ function gameReset() {
   G.end = Math.min(END, last.t + Math.max(last.d, 1)) + 0.3;
   T.pos = 0; lastHint = '';
 }
-function gameKeys() { fitKeys(G.notes.map(n => n.m)); }
-function fitKeys(ms) {
-  let lo = Math.min(...ms), hi = Math.max(...ms);
-  lo -= lo % 12; hi = Math.max(hi, lo + 12);
-  if (NAMES[hi % 12].includes('#')) hi++;
-  buildKeys(lo, hi);
-}
+function gameKeys() { fitKeys(['rh', 'lh'].map(p => G.notes.filter(n => n.p === p).map(n => n.m))); }
 function sizeLane() {
   const cv = $('lane'), r = cv.getBoundingClientRect();
   dpr = window.devicePixelRatio || 1; laneW = r.width; laneH = r.height;
@@ -1302,8 +1317,7 @@ $('trailBack').addEventListener('click', () => { location.hash = pickId || ''; }
 function openLesson(s, track, i) {
   const stops = stopsFor(s, track);
   if (!stops[i] || !unlocked(s.id, track, i)) { location.replace(lessonHash(s.id, track)); return; }
-  const keys = track === 'both' ? s.rh.concat(s.lh) : s.rh;
-  LEARN = { track, stops, i, stop: stops[i], j: 0, st: null, notes: [], hands: ['rh'], keys: keys.map(n => n[2]) };
+  LEARN = { track, stops, i, stop: stops[i], j: 0, st: null, notes: [], hands: ['rh'], keys: songKeys(s, track === 'both' ? ['rh', 'lh'] : ['rh']) };
   open(s.id, false);
   document.body.classList.toggle('lboth', track === 'both');
   $('songTitle').textContent = stops[i].name + (track === 'both' ? ' · Both hands' : '');   // the song's name is already on the sheet
@@ -1539,7 +1553,7 @@ function open(id, game) {
     $('keys').querySelectorAll('.now,.nx').forEach(k => k.classList.remove('now', 'nx', 'l', 'hit'));
     sizeLane(); ui();
   } else if (LEARN) fitKeys(LEARN.keys);
-  else { buildKeys(); render(); ui(); }
+  else { fitKeys(songKeys(s, ['rh', 'lh'])); render(); ui(); }
 }
 $('back').addEventListener('click', () => { location.hash = !song ? '' : LEARN ? lessonHash(song.id, LEARN.track) : song.id; });
 addEventListener('hashchange', route);
