@@ -350,6 +350,7 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
     <section class="only-game">
       <span class="grp">Game</span>
       <button class="tg" data-k="gameLh" aria-pressed="false">Left hand notes too</button>
+      <button class="tg" data-k="fingers" aria-pressed="true">Finger numbers</button>
     </section>
     <section class="only-sheet no-learn">
       <span class="grp">Sheet</span>
@@ -1025,7 +1026,8 @@ try { BEST = JSON.parse(localStorage.getItem('kk-best') || '{}'); } catch (e) {}
 
 function gameReset() {
   const parts = S.gameLh ? ['rh', 'lh'] : ['rh'];
-  G.notes = parts.flatMap(p => song[p].map(n => ({ t: n[0], d: n[1], m: n[2], p, j: null }))).sort((a, z) => a.t - z.t || a.m - z.m);
+  const fing = fingersOf(song);
+  G.notes = parts.flatMap(p => song[p].map((n, i) => ({ t: n[0], d: n[1], m: n[2], p, j: null, f: p === 'rh' ? fing[i] || '' : '' }))).sort((a, z) => a.t - z.t || a.m - z.m);
   G.hits = { perfect: 0, good: 0, ok: 0, miss: 0, held: 0 }; G.streak = 0; G.best = 0; G.done = false;
   const last = G.notes[G.notes.length - 1];
   G.end = Math.min(END, last.t + Math.max(last.d, 1)) + 0.3;
@@ -1083,13 +1085,22 @@ function gameDraw() {
         continue;
       }
       const lh = n.p === 'lh';
-      c.fillStyle = n.j === 'miss' ? '#cfd8e6' : black ? (lh ? '#c4532a' : '#2a5fb8') : (lh ? '#ef8f6a' : '#3d7be0');
+      const col = n.j === 'miss' ? '#cfd8e6' : black ? (lh ? '#c4532a' : '#2a5fb8') : (lh ? '#ef8f6a' : '#3d7be0');
+      c.fillStyle = col;
       rrect(c, x, top, w, h, Math.min(10, w / 3)); c.fill();
       if (isLong(n) && n.j !== 'miss' && w >= 10) { c.fillStyle = 'rgba(255,255,255,.35)'; rrect(c, x + w / 2 - 2, top + 6, 4, Math.max(h - 34, 4), 2); c.fill(); }
       if (w >= 16 && n.j !== 'miss') {
         const fs = Math.max(11, Math.min(20, w * 0.42));
         c.fillStyle = '#fff'; c.font = `800 ${fs}px Nunito, ui-rounded, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
         c.fillText(NAMES[n.m % 12], x + w / 2, bot - 7);
+        // finger number in a white circle sitting on top of the note, like a head
+        if (n.f && S.fingers) {
+          const r = Math.max(8, Math.min(18, w * 0.3));
+          c.beginPath(); c.arc(x + w / 2, top, r, 0, Math.PI * 2);
+          c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = col; c.stroke();
+          c.fillStyle = col; c.font = `800 ${Math.round(r * 1.25)}px Nunito, ui-rounded, sans-serif`; c.textBaseline = 'middle';
+          c.fillText(n.f, x + w / 2, top + 1);
+        }
       }
     }
   }
@@ -1403,7 +1414,7 @@ $('presets').addEventListener('click', e => { const b = e.target.closest('.pre')
 document.querySelectorAll('.tg').forEach(t => t.addEventListener('click', () => {
   const k = t.dataset.k; S[k] = !S[k]; save();
   if (k === 'metro') freeMetro(S.metro && T.mode !== 'play');
-  if (k === 'showViolin' || k === 'fingers') render();
+  if (k === 'showViolin' || (k === 'fingers' && !GAME)) render();
   if (k === 'hlPiano') { const s = $('score').querySelector('svg'); if (s) s.classList.toggle('hl', S.hlPiano); }
   if ((k === 'hearPiano' || k === 'hearViolin') && T.mode === 'play') silence();
   if (k === 'gameLh' && GAME) { open(song.id, true); return; }
