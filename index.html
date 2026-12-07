@@ -1757,6 +1757,8 @@ function learnStep(j) {
   L.notes = L.hands.flatMap(p => song[p].filter(inside).map(n => ({ t: n[0], d: n[1], m: n[2], p, hit: false }))).sort((x, y) => x.t - y.t);
   END = st.b; T.pos = st.k === 'wait' ? L.notes[0].t : st.a; lastBar = -1;
   S.bpm = st.k === 'listen' ? Math.min(song.bpm, 84) : learnBpm();   // she picks the playing speed in Settings
+  // Whole song with both hands is the real duet: switch the violin on (she can still switch it off in Settings).
+  if (st.whole && L.track === 'both' && !S.hearViolin) { S.hearViolin = true; save(); }
   const r = [Math.floor(st.a / bt + 1e-6), Math.ceil(st.b / bt - 1e-6)];
   if (!RANGE || RANGE[0] !== r[0] || RANGE[1] !== r[1] || L.drawn !== L.hands.join()) { RANGE = r; L.drawn = L.hands.join(); render(); } else learnPaint();
   $('sheetWrap').scrollTo({ top: 0 });
