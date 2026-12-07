@@ -735,7 +735,7 @@ const LEARN_SPEEDS = [['Very slow', 'snail'], ['Slow', 'turtle'], ['Normal', 'ca
 // learnSpeed is '' when she sets her own Learn speed with the slider (kept in learnOwn).
 const learnBpm = () => S.learnSpeed in { snail: 1, turtle: 1, cat: 1 } ? SPEED_BPM(S.learnSpeed) : S.learnOwn || SPEED_BPM('turtle');
 const PRESETS = [['Very slow', 'snail'], ['Kinda slow', 'turtle'], ['Normal', 'cat']];
-const DEF = { navOff: false, bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, showViolin: true, hlPiano: true, gameLh: false, fingers: true, speed: 'turtle', learnSpeed: 'turtle', learnFingers: true, volPiano: 100, volViolin: 70, volMetro: 100 };
+const DEF = { bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, showViolin: true, hlPiano: true, gameLh: false, fingers: true, speed: 'turtle', learnSpeed: 'turtle', learnFingers: true, volPiano: 100, volViolin: 70, volMetro: 100 };
 let S = { ...DEF };
 try { Object.assign(S, JSON.parse(localStorage.getItem('kk-settings') || '{}')); } catch (e) {}
 // One-time switch: Violin now starts on, even where an older save had it off.
@@ -2089,7 +2089,7 @@ function open(id, game) {
   const parts = GAME ? (S.gameLh ? ['violin'] : ['violin', 'lh']) : ['violin', 'rh', 'lh'];
   events = parts.flatMap(p => s[p].map(n => ({ t: n[0], d: n[1], m: n[2], p }))).sort((a, b) => a.t - b.t);
   END = s.bars * s.beats;
-  document.body.classList.toggle('nav-off', GAME || !!S.navOff);   // the game always opens with the top bar folded away
+  document.body.classList.add('nav-off');   // Game and Just Play always open with the top bar folded away (Learn ignores it)
   document.body.classList.add('in-song'); document.body.classList.toggle('game', GAME); document.body.classList.toggle('learn', !!LEARN); document.body.classList.toggle('glh', !!S.gameLh);
   document.title = s.title + ' · Kitten Keys';
   $('songTitle').textContent = s.title; $('sheetTitle').textContent = s.title; $('sheetBy').textContent = s.by;
@@ -2123,13 +2123,11 @@ addEventListener('storage', e => {
 });
 $('back').addEventListener('click', () => { location.hash = song && LEARN ? lessonHash(song.id, LEARN.track) : ''; });
 addEventListener('hashchange', route);
-// Hide bar: fold the top bar away (and remember it), or bring it back.
+// Hide bar: fold the top bar away, or bring it back. Not remembered: every song opens with it hidden.
 function setNav(off) {
-  if (!GAME) { S.navOff = off; save(); }   // only Just Play remembers it; the game starts hidden every time
   document.body.classList.toggle('nav-off', off);
   if (off && document.body.classList.contains('set-open')) $('setBtn').click();
 }
-document.body.classList.toggle('nav-off', !!S.navOff);
 $('navHide').addEventListener('click', () => { setNav(true); $('navShow').focus(); });
 $('navPlay').addEventListener('click', () => $('playBtn').click());   // the floating Play/Pause, while the bar is hidden
 $('navShow').addEventListener('click', () => { setNav(false); $('navHide').focus(); });
