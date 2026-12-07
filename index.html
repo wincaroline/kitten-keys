@@ -351,15 +351,15 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
 }
 @media(max-width:380px){.ttl{display:none}.back{margin-right:auto}}
 /* Hide bar: the top bar folds away for more sheet music; a small floating button brings it back. */
-body.nav-off .top{height:0;padding:0;border:0;overflow:hidden;visibility:hidden}
+body:not(.learn).nav-off .top{height:0;padding:0;border:0;overflow:hidden;visibility:hidden}
 .navShow{display:none;position:fixed;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:4;background:rgba(255,255,255,.92);box-shadow:0 6px 16px -8px rgba(22,51,107,.5)}
-body.in-song.nav-off .navShow{display:inline-grid}
+body.in-song.nav-off:not(.learn) .navShow{display:inline-grid}
 .navPlay{display:none;position:fixed;top:max(8px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 52px);z-index:4;width:44px;height:44px;border:0;border-radius:12px;background:var(--blue);color:#fff;place-items:center;box-shadow:0 6px 16px -8px rgba(22,51,107,.5)}
 .navPlay:active{background:var(--deep)}
 .navPlay svg{width:18px;height:18px}
-body.in-song.nav-off .navPlay{display:inline-grid}
+body.in-song.nav-off:not(.learn) .navPlay{display:inline-grid}
+body.learn #navHide{display:none}   /* Learn keeps its top bar: no hide button there */
 body.in-song.nav-off .navPlay[hidden]{display:none}
-body.learn.nav-off .lesson{padding-right:calc(max(12px,env(safe-area-inset-right)) + 104px)}   /* clear of the floating buttons */
 </style>
 <section id="play" aria-label="Practice">
   <header class="top">
@@ -1823,10 +1823,6 @@ function learnUI() {
     : st.k === 'wait' ? 'Start over'
     : st.k === 'listen' ? PLAY_IC + (L.msg ? 'Listen again' : 'Listen')
     : PLAY_IC + (L.msg ? 'Try again' : 'Play');
-  // The floating button (top bar hidden) does what the lesson's own button does.
-  const np = $('navPlay'), lbl = go.textContent;
-  np.hidden = go.hidden; np.innerHTML = playing ? STOP_IC : st.k === 'wait' ? '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v2.5h2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : PLAY_IC;
-  np.setAttribute('aria-label', lbl); np.title = lbl;
   const nx = $('lessonNext'), last = L.j === L.stop.steps.length - 1;
   nx.hidden = playing || !isDone(song.id, key, L.j);
   nx.textContent = !last ? 'Next: ' + L.stop.steps[L.j + 1].label
@@ -2028,7 +2024,7 @@ function setNav(off) {
 }
 document.body.classList.toggle('nav-off', !!S.navOff);
 $('navHide').addEventListener('click', () => { setNav(true); $('navShow').focus(); });
-$('navPlay').addEventListener('click', () => $(LEARN ? 'lessonGo' : 'playBtn').click());   // the floating Play/Pause, while the bar is hidden
+$('navPlay').addEventListener('click', () => $('playBtn').click());   // the floating Play/Pause, while the bar is hidden
 $('navShow').addEventListener('click', () => { setNav(false); $('navHide').focus(); });
 let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => song && !GAME && render(), 120); }).observe($('sheetWrap'));
 new ResizeObserver(() => { if (song && GAME) { sizeLane(); gameDraw(); } }).observe($('laneWrap'));
