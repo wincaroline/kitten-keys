@@ -784,11 +784,25 @@ function buildKeys(lo = LO, hi = HI) {
     black.map(m => `<div class="bk" data-m="${m}" style="left:${(white.indexOf(m - 1) + 1) * ww - ww * 0.3}%;width:${ww * 0.6}%"></div>`).join('');
 }
 const keyEl = m => $('keys').querySelector(`[data-m="${m}"]`);
-$('keys').addEventListener('pointerdown', e => {
-  const k = e.target.closest('[data-m]'); if (!k) return;
+function keyDown(k) {
+  if (!k) return;
   audio(); piano(+k.dataset.m, ac.currentTime, 0.6);
   k.classList.add('press'); setTimeout(() => k.classList.remove('press'), 180);
   if (GAME) gameTap(+k.dataset.m, k);
+}
+/* Fingers: use touchstart and cancel Safari's own gestures, so fast repeat taps and chords
+   all sound at once instead of Safari holding the next tap back to check for a double-tap. */
+$('keys').addEventListener('touchstart', e => {
+  e.preventDefault();
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i], el = document.elementFromPoint(t.clientX, t.clientY);
+    keyDown(el && el.closest('[data-m]'));
+  }
+}, { passive: false });
+/* Mouse and pen (touch is handled above). */
+$('keys').addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch') return;
+  keyDown(e.target.closest('[data-m]'));
 });
 
 /* ---------- Animation frame ---------- */
