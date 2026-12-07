@@ -707,6 +707,9 @@ if (S.learnBpm) { S.learnSpeed = S.learnBpm <= 50 ? 'snail' : S.learnBpm >= 72 ?
 if (!S.v3) { S.speed = 'turtle'; S.v3 = true; try { localStorage.setItem('kk-settings', JSON.stringify(S)); } catch (e) {} }
 // Learn starts on the turtle (the snail was too slow).
 if (!S.v4) { S.learnSpeed = 'turtle'; S.v4 = true; try { localStorage.setItem('kk-settings', JSON.stringify(S)); } catch (e) {} }
+// The violin Whole song switched on goes back off when she leaves (also if the app was closed while she was there).
+function violinBack() { if (S.autoViolin) { S.hearViolin = false; delete S.autoViolin; save(); } }
+if (S.autoViolin) { S.hearViolin = false; delete S.autoViolin; }
 if (!S.v2) { S.hearViolin = true; S.v2 = true; try { localStorage.setItem('kk-settings', JSON.stringify(S)); } catch (e) {} }
 let LEARN = null, RANGE = null, userBpm = S.bpm;   // Learn sets its own speeds; userBpm is the one she picked
 const save = () => { if (!LEARN) userBpm = S.bpm; try { localStorage.setItem('kk-settings', JSON.stringify({ ...S, bpm: userBpm })); } catch (e) {} };
@@ -1334,7 +1337,7 @@ function micWait() {
 // While listening, the app stays quiet (Hear piano and violin off) so it hears only her piano.
 // Switching listening off puts them back the way they were.
 function setListen(on) {
-  if (on && !S.listen) { S.hearBefore = [S.hearPiano, S.hearViolin]; S.hearPiano = S.hearViolin = false; }
+  if (on && !S.listen) { S.hearBefore = [S.hearPiano, S.hearViolin && !S.autoViolin]; delete S.autoViolin; S.hearPiano = S.hearViolin = false; }
   else if (!on && S.listen && S.hearBefore) { S.hearPiano = S.hearBefore[0]; S.hearViolin = S.hearBefore[1]; delete S.hearBefore; }
   S.listen = on; save(); ui();
   if (on && T.mode === 'play') silence();   // switched on mid-song: hush what's already sounding
@@ -1757,8 +1760,9 @@ function learnStep(j) {
   L.notes = L.hands.flatMap(p => song[p].filter(inside).map(n => ({ t: n[0], d: n[1], m: n[2], p, hit: false }))).sort((x, y) => x.t - y.t);
   END = st.b; T.pos = st.k === 'wait' ? L.notes[0].t : st.a; lastBar = -1;
   S.bpm = st.k === 'listen' ? Math.min(song.bpm, 84) : learnBpm();   // she picks the playing speed in Settings
-  // Whole song with both hands is the real duet: switch the violin on (she can still switch it off in Settings).
-  if (st.whole && L.track === 'both' && !S.hearViolin) { S.hearViolin = true; save(); }
+  // Whole song with both hands is the real duet: switch the violin on while she's there (she can still switch it off in Settings).
+  if (st.whole && L.track === 'both') { if (!S.hearViolin) { S.hearViolin = true; S.autoViolin = true; save(); } }
+  else violinBack();
   const r = [Math.floor(st.a / bt + 1e-6), Math.ceil(st.b / bt - 1e-6)];
   if (!RANGE || RANGE[0] !== r[0] || RANGE[1] !== r[1] || L.drawn !== L.hands.join()) { RANGE = r; L.drawn = L.hands.join(); render(); } else learnPaint();
   $('sheetWrap').scrollTo({ top: 0 });
@@ -1941,7 +1945,7 @@ $('learnPresets').addEventListener('click', e => {
   });
 });
 document.querySelectorAll('.tg[data-k]').forEach(t => t.addEventListener('click', () => {
-  const k = t.dataset.k; S[k] = !S[k]; save();
+  const k = t.dataset.k; S[k] = !S[k]; if (k === 'hearViolin') delete S.autoViolin; save();   // her own choice wins
   if (k === 'metro') freeMetro(S.metro && T.mode !== 'play');
   if (k === 'showViolin' || (k === 'fingers' && !GAME) || k === 'learnFingers') render();
   if (k === 'hlPiano') { const s = $('score').querySelector('svg'); if (s) s.classList.toggle('hl', S.hlPiano); }
@@ -1982,7 +1986,7 @@ function route() {
   const s = SONGS.find(x => x.id === id);
   stop(false); freeMetro(false); setOpen(false); closeResult();
   document.body.classList.remove('in-song', 'in-pick', 'in-trail', 'game', 'learn', 'lboth');
-  if (LEARN) S.bpm = userBpm;
+  if (LEARN) { S.bpm = userBpm; violinBack(); }
   song = null; GAME = false; pickId = null; LEARN = null; RANGE = null;
   if (!s) { document.title = 'Kitten Keys'; return; }
   if (mode === 'play' || mode === 'game') { open(s.id, mode === 'game'); return; }
