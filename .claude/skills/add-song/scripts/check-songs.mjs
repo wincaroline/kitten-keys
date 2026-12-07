@@ -34,7 +34,7 @@ for (const s of SONGS) {
   const err = m => { out.push('  ERROR ' + m); errors++; };
   const warn = m => { out.push('  WARN  ' + m); warns++; };
 
-  for (const k of ['id', 'title', 'by', 'level', 'bpm', 'beats', 'bars', 'violin', 'rh', 'lh', 'lyrics'])
+  for (const k of ['id', 'title', 'by', 'level', 'bpm', 'beats', 'bars', 'violin', 'rh', 'lh', 'lyrics', 'fingers'])
     if (s[k] === undefined) err(`missing field "${k}"`);
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s.id || '')) err(`id "${s.id}" must be kebab-case`);
   if (ids.has(s.id)) err(`duplicate id "${s.id}"`); ids.add(s.id);
@@ -86,6 +86,18 @@ for (const s of SONGS) {
     const barsTx = s.lyrics.split('|'), toks = barsTx.flatMap(b => b.split(' '));
     if (barsTx.length !== s.bars) warn(`lyrics have ${barsTx.length} "|"-separated bars, song has ${s.bars}`);
     if (toks.length !== rh.length) err(`lyrics have ${toks.length} syllables but rh has ${rh.length} notes — they are matched one-to-one`);
+  }
+  // Finger numbers: one per rh note (1 = thumb … 5 = little finger), bars separated by "|"
+  if (typeof s.fingers === 'string') {
+    const barsF = s.fingers.split('|'), f = barsF.flatMap(b => b.trim().split(/\s+/)).filter(x => x !== '');
+    if (barsF.length !== s.bars) warn(`fingers have ${barsF.length} "|"-separated bars, song has ${s.bars}`);
+    if (f.length !== rh.length) err(`fingers have ${f.length} numbers but rh has ${rh.length} notes — they are matched one-to-one`);
+    f.forEach((x, i) => { if (!/^[1-5]$/.test(x)) err(`fingers[${i}] is "${x}" — must be 1 to 5`); });
+    rh.forEach((n, i) => {
+      if (!i || i >= f.length) return;
+      const step = Math.abs(n[2] - rh[i - 1][2]);
+      if (step && step <= 2 && f[i] === f[i - 1]) warn(`rh[${i}] (bar ${Math.floor(n[0] / s.beats) + 1}): finger ${f[i]} plays two neighbouring notes in a row`);
+    });
   }
   if (s.bars % 4) warn(`${s.bars} bars is not a multiple of 4; the last line of music will be short`);
 

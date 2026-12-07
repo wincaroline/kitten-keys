@@ -355,6 +355,7 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
       <span class="grp">Sheet</span>
       <button class="tg" data-k="showViolin" aria-pressed="true">Show violin</button>
       <button class="tg" data-k="hlPiano" aria-pressed="true">Colour piano part</button>
+      <button class="tg" data-k="fingers" aria-pressed="true">Finger numbers</button>
     </section>
     <section>
       <span class="grp">Beat</span>
@@ -475,6 +476,9 @@ body.game .wk{font-size:17px;color:#7d8fae}
 .wk.press,.bk.press{background:#cfe0fb}
 .bk.press{background:#355ea8}
 .hit{animation:hit .25s ease-out}
+.wk[data-f]::after,.bk[data-f]::after{content:attr(data-f);position:absolute;left:50%;transform:translateX(-50%);width:28px;height:28px;border-radius:50%;background:#fff;color:var(--deep);font-size:17px;font-weight:800;line-height:28px;text-align:center;box-shadow:0 0 0 2.5px var(--blue)}
+.wk[data-f]::after{bottom:34px}
+.bk[data-f]::after{bottom:8px;width:22px;height:22px;line-height:22px;font-size:14px}
 @keyframes hit{from{transform:translateY(3px)}to{transform:none}}
 </style>
   <footer class="kbd">
@@ -574,21 +578,24 @@ const SONGS = [{
   violin: P('0,1,60 1,1,64 2,1,67 3,1,64 4,1,60 5,1,64 6,1,67 7,1,64 8,1,60 9,1,64 10,2,67 12,1,67 13,1,64 14,2,60 16,1,57 17,1,60 18,1,65 19,1,60 20,1,55 21,1,60 22,1,64 23,1,67 24,1,62 25,1,66 26,1,69 27,1,66 28,1,67 29,1,65 30,1,64 31,1,62 32,1,64 33,1,67 34,2,72 36,1,64 37,1,67 38,2,72 40,1,72 41,1,71 42,1,69 43,1,67 44,1,67 45,1,64 46,2,60 48,1,69 49,1,65 50,1,60 51,1,65 52,1,67 53,1,64 54,1,60 55,1,64 56,1,59 57,1,62 58,1,65 59,1,67 60,1,64 61,1,67 62,2,72'),
   rh: P('0,1,64 1,1,64 2,2,64 4,1,64 5,1,64 6,2,64 8,1,64 9,1,67 10,1.5,60 11.5,.5,62 12,3,64 16,1,65 17,1,65 18,1.5,65 19.5,.5,65 20,1,65 21,1,64 22,1,64 23,.5,64 23.5,.5,64 24,1,64 25,1,62 26,1,62 27,1,64 28,2,62 30,2,67 32,1,64 33,1,64 34,2,64 36,1,64 37,1,64 38,2,64 40,1,64 41,1,67 42,1.5,60 43.5,.5,62 44,3,64 48,1,65 49,1,65 50,1.5,65 51.5,.5,65 52,1,65 53,1,64 54,1,64 55,.5,64 55.5,.5,64 56,1,67 57,1,67 58,1,65 59,1,62 60,4,60'),
   lh: P('0,4,48 4,4,48 8,4,48 12,4,48 16,4,41 20,4,48 24,4,50 28,4,43 32,4,48 36,4,48 40,4,48 44,4,48 48,4,41 52,4,48 56,4,43 60,4,48'),
-  lyrics: 'Jin- gle bells|Jin- gle bells|Jin- gle all the|way|Oh what fun it|is to ride in a|one- horse o- pen|sleigh, hey!|Jin- gle bells|Jin- gle bells|Jin- gle all the|way|Oh what fun it|is to ride in a|one- horse o- pen|sleigh.'
+  lyrics: 'Jin- gle bells|Jin- gle bells|Jin- gle all the|way|Oh what fun it|is to ride in a|one- horse o- pen|sleigh, hey!|Jin- gle bells|Jin- gle bells|Jin- gle all the|way|Oh what fun it|is to ride in a|one- horse o- pen|sleigh.',
+  fingers: '3 3 3|3 3 3|3 5 1 2|3|4 4 4 4|4 3 3 3 3|3 2 2 3|2 5|3 3 3|3 3 3|3 5 1 2|3|4 4 4 4|4 3 3 3 3|5 5 4 2|1'
 }, {
   id: 'we-wish-you-a-merry-christmas', title: 'We Wish You a Merry Christmas', by: 'Traditional English · duet arrangement', level: 'Piano level 1 · Violin level 2',
   bpm: 120, beats: 3, bars: 17,
   violin: P('3,1,55 4,1,59 5,1,62 6,1,60 7,1,67 8,1,60 9,1,57 10,1,61 11,1,64 12,1,62 13,1,66 14,1,57 15,1,63 16,1,66 17,1,57 18,1,64 19,1,59 20,1,55 21,1,60 22,1,64 23,1,57 24,2,59 26,1,55 27,1,55 28,1,59 29,1,62 30,1,62 31,1,57 32,1,60 33,1,60 34,1,55 35,1,60 36,1,57 37,1,66 38,1,62 39,1,62 40,1,55 41,1,59 42,1,55 43,1,59 44,1,55 45,1,60 46,1,64 47,1,62 48,2,59'),
   rh: P('2,1,62 3,1,67 4,.5,67 4.5,.5,69 5,.5,67 5.5,.5,66 6,1,64 7,1,64 8,1,64 9,1,69 10,.5,69 10.5,.5,71 11,.5,69 11.5,.5,67 12,1,66 13,1,62 14,1,62 15,1,71 16,.5,71 16.5,.5,72 17,.5,71 17.5,.5,69 18,1,67 19,1,64 20,.5,62 20.5,.5,62 21,1,64 22,1,69 23,1,66 24,2,67 26,1,62 27,1,67 28,1,67 29,1,67 30,2,66 32,1,66 33,1,67 34,1,66 35,1,64 36,2,62 38,1,69 39,1,71 40,1,69 41,1,67 42,1,71 43,1,62 44,.5,62 44.5,.5,62 45,1,64 46,1,69 47,1,66 48,2,67'),
   lh: P('3,3,43 6,3,48 9,3,45 12,3,50 15,3,47 18,3,52 21,2,48 23,1,50 24,3,43 27,3,43 30,3,50 33,3,48 36,3,50 39,3,43 42,3,43 45,2,48 47,1,50 48,2,43'),
-  lyrics: 'We|wish you a mer- ry|Christ- mas, we|wish you a mer- ry|Christ- mas, we|wish you a mer- ry|Christ- mas and a|hap- py New|Year! Good|ti- dings we|bring to|you and your|kin, good|ti- dings for|Christ- mas and a|hap- py New|Year!'
+  lyrics: 'We|wish you a mer- ry|Christ- mas, we|wish you a mer- ry|Christ- mas, we|wish you a mer- ry|Christ- mas and a|hap- py New|Year! Good|ti- dings we|bring to|you and your|kin, good|ti- dings for|Christ- mas and a|hap- py New|Year!',
+  fingers: '1|4 4 5 4 3|2 2 1|4 4 5 4 3|2 1 1|3 3 4 3 2|1 2 1 1|2 5 3|4 1|4 4 4|3 3|4 3 2|1 2|3 2 1|3 1 1 1|2 5 3|4'
 }, {
   id: 'joy-to-the-world', title: 'Joy to the World', by: 'Georg Friedrich Händel · duet arrangement', level: 'Piano level 1 · Violin level 2',
   bpm: 100, beats: 4, bars: 20,
   violin: P('0,1,60 1,1,64 2,1,67 3,1,64 4,1,60 5,1,64 6,1,55 7,1,57 8,1,59 9,1,62 10,1,55 11,1,59 12,1,64 13,1,67 14,1,64 15,1,60 16,1,57 17,1,60 18,1,65 19,1,60 20,1,59 21,1,62 22,1,67 23,1,62 24,1,60 25,1,64 26,1,67 27,1,64 28,1,60 29,1,64 30,2,67 32,1,55 33,1,60 34,1,64 35,1,60 36,1,64 37,1,60 38,1,55 39,1,60 40,1,55 41,1,60 42,1,64 43,1,60 44,1,64 45,1,60 46,2,55 48,1,55 49,1,60 50,1,67 51,1,60 52,1,55 53,1,60 54,1,64 55,1,60 56,1,55 57,1,59 58,1,67 59,1,59 60,1,55 61,1,59 62,2,62 64,1,64 65,1,67 66,1,64 67,1,65 68,1,60 69,1,64 70,1,55 71,1,57 72,1,55 73,1,59 74,1,65 75,1,59 76,4,64'),
   rh: P('0,2,72 2,1.5,71 3.5,.5,69 4,3,67 7,1,65 8,2,64 10,2,62 12,3,60 15,1,67 16,3,69 19,1,69 20,3,71 23,1,71 24,4,72 31,1,72 32,1,72 33,1,71 34,1,69 35,1,67 36,1.5,67 37.5,.5,65 38,1,64 39,1,72 40,1,72 41,1,71 42,1,69 43,1,67 44,1.5,67 45.5,.5,65 46,1,64 47,1,64 48,1,64 49,1,64 50,1,64 51,.5,64 51.5,.5,65 52,3,67 55,.5,65 55.5,.5,64 56,1,62 57,1,62 58,1,62 59,.5,62 59.5,.5,64 60,3,65 63,.5,64 63.5,.5,62 64,1,60 65,2,72 67,1,69 68,1.5,67 69.5,.5,65 70,1,64 71,1,65 72,2,64 74,2,62 76,4,60'),
   lh: P('0,4,48 4,4,48 8,4,55 12,4,48 16,4,53 20,4,55 24,4,48 28,4,48 32,4,48 36,4,48 40,4,48 44,4,48 48,4,48 52,4,48 56,4,55 60,4,55 64,4,48 68,4,48 72,4,55 76,4,48'),
-  lyrics: 'Joy to the|world! the|Lord is|come; Let|earth re-|ceive her|King;|Let|ev- ’ry heart pre-|pare Him room, And|heav’n and na- ture|sing, And heav’n and|heav’n and na- ture |sing, And heav’n|and heav’n and na- ture|sing, And heav’n|and na- ture|sing, and heav’n and|na- ture|sing!'
+  lyrics: 'Joy to the|world! the|Lord is|come; Let|earth re-|ceive her|King;|Let|ev- ’ry heart pre-|pare Him room, And|heav’n and na- ture|sing, And heav’n and|heav’n and na- ture |sing, And heav’n|and heav’n and na- ture|sing, And heav’n|and na- ture|sing, and heav’n and|na- ture|sing!',
+  fingers: '5 4 3|2 1|3 2|1 1|2 2|3 3|4|5|5 4 3 2|2 1 3 5|5 4 3 2|2 1 3 3|3 3 3 3 4|5 4 3|2 2 2 2 3|4 3 2|1 5 3|2 1 3 4|3 2|1'
 }];
 
 const $ = id => document.getElementById(id);
@@ -599,7 +606,7 @@ const SPEED_ART = {
   cat: `<svg viewBox="0 0 52 32" aria-hidden="true"><g stroke="#16336b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12h5M0 18h5M2 24h4" opacity=".45"/><path d="M12 15Q6 12 7 5" fill="none"/><path d="M15 20l-7 7M18 21l-3 8M33 21l6 7M30 22l4 7" fill="none"/><ellipse cx="24" cy="17.5" rx="12" ry="6.5" fill="#ffb347"/><path d="M35 11l1-7 5 4.5h3l4-4.5 1 7.5a7.5 7.5 0 1 1-14-.5z" fill="#ffb347"/><path d="M20 12v5M25 11.5v5" opacity=".55"/></g><circle cx="44" cy="13.5" r="1.6" fill="#16336b"/><circle cx="48.5" cy="13.5" r="1.6" fill="#16336b"/><path d="M45 17.5q1.3 1.2 2.6 0" stroke="#16336b" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>`
 };
 const PRESETS = () => [['Very slow', 60, 'snail'], ['Kinda slow', 80, 'turtle'], ['Normal', song ? song.bpm : 104, 'cat']];
-const DEF = { bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, showViolin: true, hlPiano: true, gameLh: false };
+const DEF = { bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, showViolin: true, hlPiano: true, gameLh: false, fingers: true };
 let S = { ...DEF };
 try { Object.assign(S, JSON.parse(localStorage.getItem('kk-settings') || '{}')); } catch (e) {}
 // One-time switch: Violin now starts on, even where an older save had it off.
@@ -763,6 +770,11 @@ function setBpm(v) {
   save(); ui();
 }
 
+/* ---------- Finger numbers (right hand: 1 = thumb … 5 = little finger) ---------- */
+const fingersOf = s => s.fingers ? s.fingers.split(/[| ]+/) : [];
+const showFingers = () => !!(LEARN || S.fingers);
+const fingerAt = t => { const i = song.rh.findIndex(n => Math.abs(n[0] - t) < 1e-6); return i < 0 ? '' : fingersOf(song)[i] || ''; };
+
 /* ---------- Sheet music (VexFlow) ---------- */
 let VF = null, notesEl = [], systems = [], bpr = 4, scale = 1;
 const DUR = { 4: 'w', 3: 'h', 2: 'h', 1.5: 'q', 1: 'q', 0.5: '8' };
@@ -771,7 +783,7 @@ function restFill(gap, clef) {
   for (const d of [4, 2, 1, 0.5]) while (gap >= d - 1e-6) { out.push(new VF.StaveNote({ keys: [clef === 'bass' ? 'd/3' : 'b/4'], duration: DUR[d] + 'r', clef })); gap -= d; }
   return out;
 }
-function barNotes(part, list, bar, clef, lyr) {
+function barNotes(part, list, bar, clef, lyr, fing) {
   const b0 = bar * song.beats, b1 = b0 + song.beats, out = [], shown = new Set();
   let t = b0;
   list.forEach((n, i) => {
@@ -782,6 +794,7 @@ function barNotes(part, list, bar, clef, lyr) {
     if (name.includes('#') && !shown.has(n[2])) { shown.add(n[2]); sn.addModifier(new VF.Accidental('#'), 0); }
     if (n[1] === 3 || n[1] === 1.5) VF.Dot.buildAndAttach([sn], { all: true });
     if (lyr && lyr[i]) sn.addModifier(new VF.Annotation(lyr[i].replace(/-$/, ' –')).setFont('Nunito', 13).setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), 0);
+    if (fing && fing[i]) sn.addModifier(new VF.Annotation(fing[i]).setFont('Nunito', 15, 'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
     sn._kk = { part, t: n[0], d: n[1] };
     out.push(sn); t = n[0] + n[1];
   });
@@ -803,6 +816,7 @@ function render() {
   svg.setAttribute('viewBox', `0 0 ${LW} ${rows * Hs + 10}`);
   svg.removeAttribute('width'); svg.removeAttribute('height'); svg.style.width = '100%'; svg.style.height = 'auto';
   const lyr = song.lyrics.split('|').flatMap(b => b.split(' '));
+  const fing = showFingers() ? fingersOf(song) : null;
   notesEl = []; systems = [];
   const x0 = 58;
   for (let s = 0; s < rows; s++) {
@@ -829,7 +843,7 @@ function render() {
       if (!j) { con(rh, lh, VF.StaveConnector.type.BRACE); con(first, lh, VF.StaveConnector.type.SINGLE_LEFT); }
       con(rh, lh, bar === song.bars - 1 ? VF.StaveConnector.type.BOLD_DOUBLE_RIGHT : VF.StaveConnector.type.SINGLE_RIGHT);
       const voices = parts.map(([p, st, clef]) => {
-        const ns = barNotes(p, song[p], bar, clef, p === 'rh' ? lyr : null);
+        const ns = barNotes(p, song[p], bar, clef, p === 'rh' ? lyr : null, p === 'rh' ? fing : null);
         const v = new VF.Voice({ num_beats: song.beats, beat_value: 4 }).setStrict(false).addTickables(ns);
         return { v, st, ns, p };
       });
@@ -955,21 +969,27 @@ function frame(force) {
     const ref = playing ? b + 1e-3 : (T.mode === 'play' ? T.from : songB) - 1e-3;
     const nx = list.find(n => n[0] >= ref + (playing ? 0 : 0));
     if (W) { if (!LEARN.wDone) marks.push([W.m, 'now', W.t]); continue; }
-    if (nx) { marks.push([nx[2], 'nx ' + cls, nx[0]]); tx.push(`${NAMES[nx[2] % 12]} <span style="color:var(--mute);font-weight:600">${label}</span>`); }
+    if (nx) {
+      const f = h === 'rh' && showFingers() && fingerAt(nx[0]);
+      marks.push([nx[2], 'nx ' + cls, nx[0]]);
+      tx.push(`${NAMES[nx[2] % 12]} <span style="color:var(--mute);font-weight:600">${f ? 'finger ' + f : label}</span>`);
+    }
   }
   const sig = marks.map(m => m.join()).join('|');
   if (sig !== lastKeys || force) {
     const prevNow = new Set((lastKeys.match(/\d+,now [l]?,[\d.]+/g) || []));
     lastKeys = sig;
     $('keys').querySelectorAll('.now,.nx').forEach(k => k.classList.remove('now', 'nx', 'l', 'hit'));
+    $('keys').querySelectorAll('[data-f]').forEach(k => k.removeAttribute('data-f'));
     marks.slice().sort((a, z) => (a[1].startsWith('now') ? 1 : 0) - (z[1].startsWith('now') ? 1 : 0)).forEach(([m, c, t]) => {
       const k = keyEl(m); if (!k) return;
       if (c.startsWith('now')) k.classList.remove('nx', 'l');
       if (k.classList.contains('now')) return;
       c.trim().split(' ').forEach(x => k.classList.add(x));
       if (c.startsWith('now') && !prevNow.has(`${m},${c},${t}`)) { void k.offsetWidth; k.classList.add('hit'); }
+      if (!c.includes('l') && showFingers()) { const f = fingerAt(t); if (f) k.dataset.f = f; }
     });
-    $('nextTx').innerHTML = W ? (LEARN.wDone ? 'You found them all!' : `Play <b>${NAMES[W.m % 12]}</b> · the blue key`)
+    $('nextTx').innerHTML = W ? (LEARN.wDone ? 'You found them all!' : `Play <b>${NAMES[W.m % 12]}</b> with finger <b>${fingerAt(W.t) || '?'}</b>`)
       : tx.length ? 'Next: ' + tx.join(' · ') : 'Last note — well done!';
   }
   beatUI(b, songB);
@@ -1267,7 +1287,7 @@ function learnPaint() {
 function say(st) {
   const go = `Wait for ${song.beats} clicks, then go!`;
   if (st.k === 'listen') return '<b>Listen</b> to this part first. Watch the keys light up, and sing along!';
-  if (st.k === 'wait') return '<b>Play the blue key.</b> No hurry: the music waits for you.';
+  if (st.k === 'wait') return '<b>Play the blue key</b> with the finger it shows (thumb is 1). No hurry: the music waits for you.';
   if (st.k === 'beat') return `Now play it <b>with the beat</b>, nice and slow. ${go}`;
   if (st.k === 'join') return `<b>Join</b> ${LEARN.stops[LEARN.i - 1].name} and ${LEARN.stop.name} together. ${go}`;
   return `Play the <b>whole song</b> with the violin! ${go}`;
@@ -1383,7 +1403,7 @@ $('presets').addEventListener('click', e => { const b = e.target.closest('.pre')
 document.querySelectorAll('.tg').forEach(t => t.addEventListener('click', () => {
   const k = t.dataset.k; S[k] = !S[k]; save();
   if (k === 'metro') freeMetro(S.metro && T.mode !== 'play');
-  if (k === 'showViolin') render();
+  if (k === 'showViolin' || k === 'fingers') render();
   if (k === 'hlPiano') { const s = $('score').querySelector('svg'); if (s) s.classList.toggle('hl', S.hlPiano); }
   if ((k === 'hearPiano' || k === 'hearViolin') && T.mode === 'play') silence();
   if (k === 'gameLh' && GAME) { open(song.id, true); return; }

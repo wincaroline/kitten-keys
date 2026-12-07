@@ -24,7 +24,8 @@ Songs live at the top of the `<script>` in `index.html`, in `const SONGS = [ …
   violin: P('…'),                   // accompaniment
   rh: P('…'),                       // piano right hand = melody
   lh: P('…'),                       // piano left hand = simple bass
-  lyrics: '…'                       // '' if the song has no words
+  lyrics: '…',                      // '' if the song has no words
+  fingers: '…'                      // right-hand finger numbers, see below
 }
 ```
 
@@ -40,6 +41,7 @@ Rules the renderer imposes (the check script enforces them):
 - **Time signature is x/4 with beats = 2, 3 or 4.** 6/8 → rewrite as 3/4 with each eighth becoming a quarter (twice the bars), and tell the user. Other meters: ask.
 - **No key signature; every black key is spelled and drawn as a sharp** (B♭ shows as A♯), once per bar, and **natural signs are never drawn**. So in one bar never follow a sharp with the natural of the same note (F♯ then F). Prefer keys whose notes are white keys or sharps.
 - **Lyrics**: one space-separated token per **rh** note, in order, bars separated by `|`; a word broken across notes ends with `-` (`Jin- gle`). A note with no syllable gets an empty token (two spaces). The token count must equal the number of rh notes.
+- **Fingers**: one right-hand finger number (1 = thumb … 5 = little finger) per **rh** note, in order, bars separated by `|`, like the lyrics. The count must equal the number of rh notes. They are drawn above the notes and on the keys she should press.
 - **On-screen keyboard is C2–C5 (36–72)**: piano notes outside it can't light up.
 
 ## 2. Read the sheet music
@@ -60,6 +62,12 @@ Rules the renderer imposes (the check script enforces them):
 - Mostly quarter, half, dotted-half and whole notes. Eighths only where the tune needs them (≤ ~25% of notes); dotted-quarter + eighth is fine. Simplify sixteenths, triplets, grace notes and ornaments to the main notes. Syncopations across the beat → put the note on the beat.
 - Leaps of more than a fifth only where the tune really jumps.
 - Long held notes into the next bar → end at the barline.
+
+**Piano right hand fingering.** Give every rh note a finger, the way a level 1 method book would:
+- Start in a **five-finger position** (one finger per key, e.g. C position: C1 D2 E3 F4 G5) and stay in it as long as the tune allows.
+- When the tune leaves the position, **move the hand at a leap, a rest, a repeated note or a phrase start**, never in the middle of a run of steps. Changing finger on a repeated note (E2 then E1) is a good way to move.
+- Neighbouring notes (a step apart) get **neighbouring fingers**, never the same finger twice. A simple crossing (3 over the thumb going down, as in Joy to the World: C5 B4 A3 G2 F1 E3 D2 C1) is fine; keep crossings rare.
+- Same phrase, same fingering: when a phrase repeats, finger it the same way.
 
 **Piano left hand — level 1, the bass.**
 - **One note per bar** (a whole note, or dotted half in 3/4): the root of that bar's main chord, range **C3–G3 (48–55)** preferred, C2–B3 allowed. If the harmony clearly changes mid-bar, two half notes. That's the most a level 1 left hand plays.
@@ -85,4 +93,4 @@ Rules the renderer imposes (the check script enforces them):
 
 ## 5. Report to the user
 
-In a few lines: song title, key (and transposition if any), time signature, bars and bpm; what was simplified or cut (repeats unrolled, rhythms simplified, verse dropped, pickup handled); bars you were unsure how to read; and how the violin accompaniment was built (chord source). Mention that the song opens at `index.html#<song-id>`.
+In a few lines: song title, key (and transposition if any), time signature, bars and bpm; what was simplified or cut (repeats unrolled, rhythms simplified, verse dropped, pickup handled); bars you were unsure how to read; how the violin accompaniment was built (chord source); and where the right hand changes position (which bars), so the user can check the fingering. Mention that the song opens at `index.html#<song-id>`.
