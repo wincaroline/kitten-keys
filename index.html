@@ -2111,9 +2111,10 @@ function route() {
   const best = BEST[s.id], tag = $('bestTag');
   tag.hidden = best == null; tag.classList.toggle('won', best >= 2);
   if (best != null) tag.innerHTML = `<span class="st" aria-label="${best + 1} of 4 stars">${[0, 1, 2, 3].map(i => STAR.replace('%s', i <= best ? ' class="on"' : '')).join('')}</span>Best: ${RATINGS[best]}`;
-  const count = tr => stopsFor(s, tr).filter(st => stopDone(s.id, st)).length, n = stopsFor(s).length, nd = count('rh'), nb = count('both'), lt = $('learnTag');
-  lt.hidden = !nd; lt.classList.toggle('won', nb === n);
-  lt.innerHTML = nb === n ? CHK + 'All learned with both hands!' : nb ? `Both hands: ${nb} of ${n} parts` : nd === n ? 'Right hand learned!' : `${nd} of ${n} parts learned`;
+  // Learn: every part on both trails (right hand, then left hand + both hands) counts toward one total.
+  const all = ['rh', 'both'].flatMap(tr => stopsFor(s, tr)), x = all.filter(st => stopDone(s.id, st)).length, y = all.length, lt = $('learnTag');
+  lt.hidden = !x; lt.classList.toggle('won', x === y);
+  lt.innerHTML = (x === y ? CHK : '') + `${x} out of ${y} parts complete!`;
   const pt = $('playTag'); pt.hidden = !PLAYED[s.id]; pt.classList.add('won'); pt.innerHTML = CHK + 'Played all the way through!';
   $('clearSaves').hidden = best == null && !PLAYED[s.id] && !LP[s.id]; $('clearAsk').hidden = true;
   document.body.classList.add('in-pick'); document.title = s.title + ' · Kitten Keys';
