@@ -40,6 +40,10 @@ h1,h2{line-height:1.08;text-wrap:balance;margin:0}
 .hacts{display:flex;align-items:center;gap:8px}
 .hbtn{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:#fff;border-radius:99px;min-height:36px;padding:0 12px 0 9px;font-weight:700;font-size:13px;color:var(--deep)}
 .hbtn:hover{border-color:var(--blue)}
+.homebar .tg.listen{color:var(--deep);gap:7px}
+.tg.listen svg{width:18px;height:18px;flex:none;color:var(--blue)}
+.micmsg{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--peach2);color:#9a4527;font-weight:700;font-size:15px}
+.micmsg.ok{background:#e1f4ea;color:#1f7a52}
 .addhome{display:none}
 .a2hs ol svg{width:20px;height:20px;flex:none;color:var(--blue)}
 .hbtn svg{width:16px;height:16px;flex:none;color:var(--blue)}
@@ -81,6 +85,10 @@ body.can-add .addhome{display:inline-flex}
     Kitten Keys
   </div>
   <div class="hacts">
+  <button class="tg listen" id="listenTg" type="button" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+    Listen to my piano
+  </button>
   <button class="hbtn" id="refresh" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
     Refresh
@@ -91,6 +99,7 @@ body.can-add .addhome{display:inline-flex}
   </button>
   </div>
   </div>
+  <p class="micmsg" id="micMsg" role="status" hidden></p>
   <section class="hero">
     <div>
       <h1>Pick a song to practise</h1>
@@ -469,6 +478,11 @@ body.game .wk{font-size:17px;color:#7d8fae}
 .khead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;max-width:1180px;margin:0 auto 6px;font-size:14px;font-weight:700;color:var(--mute)}
 .next{color:var(--deep);font-size:16px}
 .legend{display:flex;gap:14px}
+.mic{display:none;align-items:center;gap:6px;color:var(--deep);background:var(--blue2);border-radius:99px;padding:2px 12px 2px 8px}
+body.listening .mic{display:inline-flex}
+.mic svg{width:18px;height:18px;color:var(--blue);transition:transform .08s}
+.mic.loud svg{transform:scale(1.3)}
+.mic.got{background:#e1f4ea}
 .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--blue)}
 .legend span.l::before{background:var(--peach)}
 .keys{position:relative;display:flex;height:clamp(110px,18vh,160px);max-width:1180px;margin:0 auto;user-select:none;touch-action:manipulation}
@@ -493,6 +507,7 @@ body.game .wk{font-size:17px;color:#7d8fae}
   <footer class="kbd">
     <div class="khead">
       <span class="next" id="nextTx">Next: —</span>
+      <span class="mic" id="micChip" title="Kitten Keys is listening to your piano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span id="micTx">Listening…</span></span>
       <span class="legend"><span>Right hand</span><span class="l">Left hand</span></span>
     </div>
     <div class="keys" id="keys" aria-label="Piano keyboard"></div>
@@ -678,7 +693,7 @@ function piano(m, t, dur, vel = 0.42) {
     o.connect(og); og.connect(f); return o;
   });
   f.connect(g); g.connect(master);
-  track(g, oscs, t, end + 0.5);
+  track(g, oscs, t, end + 0.5); selfNote(m, end + 0.5);
   return g;
 }
 // Let go of a key: fade the note out now instead of at its planned end.
@@ -705,7 +720,7 @@ function violin(m, t, dur, vel = 0.13) {
     lg.connect(o.frequency); o.connect(f); return o;
   });
   f.connect(g); g.connect(master);
-  track(g, [...oscs, lfo], t, end + 0.4);
+  track(g, [...oscs, lfo], t, end + 0.4); selfNote(m, end + 0.4);
 }
 function click(t, accent) {
   const o = ac.createOscillator(), g = ac.createGain();
@@ -934,10 +949,11 @@ function keyUp(id) {
   fingers.delete(id); release(f.g, f.t0 + 0.3);   // even a quick tap rings for a moment
   if (f.held && f.held.h === 'holding') f.held.h = 'let';   // let go too soon: still caught, just no hold star
 }
-// Every note she plays comes through here. Later, listening to a real piano can call it too.
-function noteIn(m, k) {
-  if (GAME) return gameTap(m, k);
-  else if (LEARN) learnTap(m, k || keyEl(m));
+// Every note she plays comes through here: on-screen keys, and a real piano heard by the microphone.
+// ago = how many seconds ago it was really played (hearing takes a moment).
+function noteIn(m, k, ago) {
+  if (GAME) return gameTap(m, k, ago);
+  else if (LEARN) learnTap(m, k || keyEl(m), ago);
 }
 /* Fingers: use touchstart and cancel Safari's own gestures, so fast repeat taps and chords
    all sound at once instead of Safari holding the next tap back to check for a double-tap. */
@@ -957,6 +973,146 @@ $('keys').addEventListener('pointerdown', e => {
 });
 const pointerUp = e => { if (e.pointerType !== 'touch') keyUp('p' + e.pointerId); };
 window.addEventListener('pointerup', pointerUp); window.addEventListener('pointercancel', pointerUp);
+
+/* ---------- Listening: hear a real piano through the microphone ----------
+   One note at a time (pitch detection, YIN). A note counts when the sound gets suddenly louder
+   (a key was struck) or the pitch moves to a new note. Notes are matched in any octave,
+   and notes the app is playing itself are ignored, so the kitten doesn't hear its own violin. */
+const selfOn = new Map();   // MIDI note → when the app's own sound of it has died away (audio clock)
+function selfNote(m, end) { if (!(selfOn.get(m) >= end)) selfOn.set(m, end); }
+function selfSounding(m) {
+  const t = ac ? ac.currentTime : 0;
+  let yes = false;
+  selfOn.forEach((end, x) => { if (end + 0.4 < t) selfOn.delete(x); else if ((x - m) % 12 === 0) yes = true; });
+  return yes;
+}
+// The notes she should be playing right now (played `ago` seconds ago).
+function wanted(ago) {
+  const sec = 60 / S.bpm;
+  if (GAME) {
+    if (T.mode !== 'play') return [];
+    const b = now() - ago / sec;
+    return G.notes.filter(n => !n.j && Math.abs(n.t - b) * sec <= WIN.ok).map(n => n.m);
+  }
+  if (!LEARN) return [];
+  const WG = waitGroup(); if (WG) return WG.map(x => x.m);
+  if (T.mode !== 'play') return [];
+  const b = now() - ago / sec;
+  return LEARN.notes.filter(n => !n.hit && Math.abs(n.t - b) * sec <= HIT).map(n => n.m);
+}
+function heard(m, ago) {
+  if (!song || (LEARN && LEARN.st && LEARN.st.k === 'listen')) { micShow(m); return; }   // nothing to catch: just show what was heard
+  const w = wanted(ago);
+  let use = w.indexOf(m) >= 0 ? m : w.find(x => (x - m) % 12 === 0);   // the right note, in any octave
+  if (use == null) { if (selfSounding(m)) return; use = m; }          // the app's own music, not her piano
+  const k = keyEl(use);
+  if (k) { k.classList.add('press'); setTimeout(() => k.classList.remove('press'), 240); }
+  micShow(use, use !== m || w.indexOf(m) >= 0);
+  micLet();
+  const held = noteIn(use, k, ago);
+  if (held) MIC.held = held;
+}
+const MIC = { stream: null, src: null, an: null, sink: null, buf: null, y: null, d: null, timer: 0, floor: 0.004, lows: [], arm: 0, skip: false, cand: null, candN: 0, last: null, held: null, showT: 0 };
+// A new note means she let go of the last one (a real piano can't tell us when a key goes up).
+function micLet() { if (MIC.held && MIC.held.h === 'holding') MIC.held.h = 'let'; MIC.held = null; }
+function micShow(m, good) {
+  const c = $('micChip');
+  $('micTx').textContent = 'I heard ' + NAMES[m % 12];
+  c.classList.toggle('got', !!good);
+  clearTimeout(MIC.showT); MIC.showT = setTimeout(() => { $('micTx').textContent = 'Listening…'; c.classList.remove('got'); }, 1400);
+}
+// Pitch of the sound (YIN), as the nearest MIDI note, or null if it isn't a clear note.
+function pitchOf(x, rate) {
+  const y = MIC.y || (MIC.y = new Float32Array(x.length >> 1));
+  for (let i = 0; i < y.length; i++) y[i] = (x[2 * i] + x[2 * i + 1]) / 2;   // half the sample rate: plenty for piano, 4× less work
+  const sr = rate / 2, W = y.length >> 1, lo = Math.max(2, Math.floor(sr / 1100)), hi = Math.min(y.length - W - 2, Math.ceil(sr / 60));
+  const d = MIC.d && MIC.d.length >= hi + 2 ? MIC.d : (MIC.d = new Float32Array(hi + 2));
+  let run = 0;
+  for (let tau = 1; tau <= hi + 1; tau++) {
+    let s = 0;
+    for (let i = 0; i < W; i++) { const v = y[i] - y[i + tau]; s += v * v; }
+    run += s; d[tau] = run ? s * tau / run : 1;
+  }
+  let best = -1;
+  for (let tau = lo; tau <= hi; tau++) if (d[tau] < 0.2) { while (tau < hi && d[tau + 1] < d[tau]) tau++; best = tau; break; }
+  if (best < 0) return null;
+  const a = d[best - 1], b = d[best], c = d[best + 1], den = a - 2 * b + c;
+  const shift = den ? (a - c) / (2 * den) : 0;
+  const f = sr / (best + (Math.abs(shift) < 1 ? shift : 0));
+  return Math.round(69 + 12 * Math.log2(f / 440));
+}
+function micTick() {
+  const an = MIC.an; if (!an) return;
+  const x = MIC.buf; an.getFloatTimeDomainData(x);
+  let s = 0; const N = x.length >> 1;
+  for (let i = x.length - N; i < x.length; i++) s += x[i] * x[i];   // the newest sound only, to notice a key strike quickly
+  const rms = Math.sqrt(s / N), t = performance.now();
+  MIC.floor = rms < MIC.floor ? MIC.floor * 0.8 + rms * 0.2 : Math.min(0.03, MIC.floor * 1.001);   // the room's background noise
+  const gate = Math.max(0.006, MIC.floor * 3), quiet = MIC.lows.length ? Math.min.apply(null, MIC.lows) : 0;
+  MIC.lows.push(rms); if (MIC.lows.length > 5) MIC.lows.shift();
+  $('micChip').classList.toggle('loud', rms > gate);
+  if (rms < gate) { if (rms < gate * 0.6) MIC.last = null; MIC.arm = 0; return; }
+  if (!MIC.arm && rms > quiet * 1.5) { MIC.arm = t; MIC.cand = null; MIC.candN = 0; return; }   // a key was struck; its pitch settles next time
+  if (MIC.arm && t - MIC.arm > 300) MIC.arm = 0;
+  const m = pitchOf(x, ac.sampleRate); if (m == null) return;
+  if (m === MIC.cand) MIC.candN++; else { MIC.cand = m; MIC.candN = 1; }
+  const fresh = MIC.arm || MIC.last == null || (m - MIC.last) % 12 !== 0;   // octave flips while a note fades don't count
+  if (!fresh || MIC.candN < 2) return;
+  const ago = MIC.arm ? (t - MIC.arm) / 1000 + 0.03 : 0.07;
+  MIC.arm = 0; MIC.last = m;
+  heard(m, ago);
+}
+function micStart() {
+  if (MIC.stream || MIC.asking) return;
+  const md = navigator.mediaDevices;
+  if (!md || !md.getUserMedia) { micFail(); return; }
+  audio(); MIC.asking = true;
+  md.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } }).then(stream => {
+    MIC.asking = false;
+    if (!S.listen) { stream.getTracks().forEach(tr => tr.stop()); return; }   // switched off while asking
+    MIC.stream = stream;
+    MIC.src = ac.createMediaStreamSource(stream);
+    MIC.an = ac.createAnalyser(); MIC.an.fftSize = 2048;
+    MIC.buf = new Float32Array(MIC.an.fftSize); MIC.y = null;
+    // Safari only runs nodes that lead to the speakers: connect through a silent gain.
+    MIC.sink = ac.createGain(); MIC.sink.gain.value = 0;
+    MIC.src.connect(MIC.an); MIC.an.connect(MIC.sink); MIC.sink.connect(ac.destination);
+    stream.getAudioTracks().forEach(tr => { tr.onended = () => { micStop(); if (S.listen) micWait(); }; });   // e.g. the app went to the background
+    clearInterval(MIC.timer); MIC.timer = setInterval(micTick, 25);
+    micNote('Kitten Keys is listening! Play a key on your piano.', true);
+  }, () => { MIC.asking = false; micFail(); });
+}
+function micStop() {
+  clearInterval(MIC.timer);
+  if (MIC.stream) MIC.stream.getTracks().forEach(tr => { tr.onended = null; tr.stop(); });
+  if (MIC.src) MIC.src.disconnect();
+  if (MIC.sink) MIC.sink.disconnect();
+  MIC.stream = MIC.src = MIC.an = MIC.sink = null; MIC.last = null; MIC.arm = 0; micLet();
+  $('micChip').classList.remove('loud', 'got');
+}
+function micFail() {
+  setListen(false);
+  micNote('Kitten Keys can’t use the microphone. Allow it for Safari in the iPad’s Settings, then try again.');
+}
+function micNote(text, ok) {
+  const p = $('micMsg'); p.textContent = text || ''; p.hidden = !text; p.classList.toggle('ok', !!ok);
+  clearTimeout(micNote.t); if (ok) micNote.t = setTimeout(() => { p.hidden = true; }, 5000);
+}
+// Sound can only start after a tap: if listening was left on, start at her first tap.
+function micWait() {
+  const go = () => { document.removeEventListener('touchend', go); document.removeEventListener('click', go); if (S.listen) micStart(); };
+  document.addEventListener('touchend', go); document.addEventListener('click', go);
+}
+function setListen(on) {
+  S.listen = on; save();
+  $('listenTg').setAttribute('aria-pressed', on);
+  document.body.classList.toggle('listening', on);
+  if (on) micStart(); else { micStop(); micNote(''); }
+}
+$('listenTg').addEventListener('click', () => setListen(!S.listen));
+$('listenTg').setAttribute('aria-pressed', !!S.listen);
+document.body.classList.toggle('listening', !!S.listen);
+if (S.listen) micWait();
 
 /* ---------- Animation frame ---------- */
 let lastKeys = '', lastBar = -1;
@@ -1168,9 +1324,9 @@ function gameFrame() {
   beatUI(b, T.mode === 'play' ? b : T.pos);
   gameDraw();
 }
-function gameTap(m, k) {
+function gameTap(m, k, ago = 0) {
   if (T.mode !== 'play') return;
-  const b = now(), sec = 60 / S.bpm;
+  const sec = 60 / S.bpm, b = now() - ago / sec;
   let pick = null, gap = Infinity;
   for (const n of G.notes) {
     if ((n.t - b) * sec > WIN.ok) break;
@@ -1416,7 +1572,7 @@ $('lessonNext').addEventListener('click', () => {
   location.hash = lessonHash(song.id, L.track, next ? L.i + 1 : null);
 });
 function flash(k, c) { if (!k) return; k.classList.remove(c); void k.offsetWidth; k.classList.add(c); setTimeout(() => k.classList.remove(c), 320); }
-function learnTap(m, k) {
+function learnTap(m, k, ago = 0) {
   const L = LEARN; if (!L || !L.st) return;
   if (L.st.k === 'wait') {
     const group = waitGroup(); if (!group || !group.length) return;
@@ -1438,7 +1594,7 @@ function learnTap(m, k) {
     return;
   }
   if (T.mode !== 'play') return;
-  const b = now(), sec = 60 / S.bpm;
+  const sec = 60 / S.bpm, b = now() - ago / sec;
   let pick = null, gap = Infinity;
   for (const n of L.notes) {
     if (n.hit || n.m !== m) continue;
@@ -1477,7 +1633,7 @@ function ui() {
     : '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';
   $('bpm').value = S.bpm; $('bpmOut').textContent = S.bpm + ' bpm';
   $('presets').innerHTML = PRESETS().map(([n, v, a]) => `<button class="pre" data-v="${v}" aria-pressed="${S.bpm === v}" aria-label="${n}" title="${n}">${SPEED_ART[a]}</button>`).join('');
-  document.querySelectorAll('.tg').forEach(t => t.setAttribute('aria-pressed', !!S[t.dataset.k]));
+  document.querySelectorAll('.tg[data-k]').forEach(t => t.setAttribute('aria-pressed', !!S[t.dataset.k]));
   if (GAME) gameFrame(); else frame(true);
   if (LEARN && LEARN.st) learnUI();
 }
@@ -1490,7 +1646,7 @@ $('bpm').addEventListener('input', e => setBpm(+e.target.value));
 $('slower').addEventListener('click', () => setBpm(S.bpm - 4));
 $('faster').addEventListener('click', () => setBpm(S.bpm + 4));
 $('presets').addEventListener('click', e => { const b = e.target.closest('.pre'); if (b) setBpm(+b.dataset.v); });
-document.querySelectorAll('.tg').forEach(t => t.addEventListener('click', () => {
+document.querySelectorAll('.tg[data-k]').forEach(t => t.addEventListener('click', () => {
   const k = t.dataset.k; S[k] = !S[k]; save();
   if (k === 'metro') freeMetro(S.metro && T.mode !== 'play');
   if (k === 'showViolin' || (k === 'fingers' && !GAME)) render();
