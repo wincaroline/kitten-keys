@@ -133,8 +133,8 @@ body.can-add .addhome{display:inline-flex}
 #pick{display:none;position:fixed;inset:0;z-index:20;background:rgba(22,51,107,.35);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(16px,env(safe-area-inset-top)) max(3vw,12px) max(16px,env(safe-area-inset-bottom))}
 body.in-pick{overflow:hidden}
 body.in-pick #pick{display:flex}
-.pickbox{position:relative;margin:auto;width:100%;max-width:960px;background:#fff;border-radius:28px;padding:clamp(20px,3.5vw,34px);box-shadow:0 24px 60px -20px rgba(22,51,107,.55);animation:pop .22s ease-out}
-@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}}
+.pickbox{position:relative;margin:auto;width:100%;max-width:960px;background:#fff;border-radius:28px;padding:clamp(20px,3.5vw,34px);box-shadow:0 24px 60px -20px rgba(22,51,107,.55);animation:boxIn .22s ease-out}
+@keyframes boxIn{from{opacity:0;transform:translateY(12px) scale(.98)}}
 .pickbox .x{position:absolute;top:14px;right:14px}
 .pickbox .pick-h{margin:0 52px 22px 0}
 .pickbox .pick-h h2{font-size:clamp(26px,3.6vw,36px);font-weight:800;color:var(--deep)}
