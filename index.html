@@ -1093,13 +1093,15 @@ function gameDraw() {
         const fs = Math.max(11, Math.min(20, w * 0.42));
         c.fillStyle = '#fff'; c.font = `800 ${fs}px Nunito, ui-rounded, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
         c.fillText(NAMES[n.m % 12], x + w / 2, bot - 7);
-        // finger number in a white circle sitting on top of the note, like a head
+        // Finger number in a white circle just above the letter, so it's seen as soon as the note appears.
+        // Short notes get a smaller circle; if even that won't fit, it hangs off the bottom of the note.
         if (n.f && S.fingers) {
-          const r = Math.max(8, Math.min(18, w * 0.3));
-          c.beginPath(); c.arc(x + w / 2, top, r, 0, Math.PI * 2);
+          let r = Math.min(18, w * 0.3, (h - fs - 18) / 2), cy = bot - 9 - fs - r;
+          if (r < 8) { r = Math.max(8, Math.min(12, w * 0.3)); cy = bot; }
+          c.beginPath(); c.arc(x + w / 2, cy, r, 0, Math.PI * 2);
           c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = col; c.stroke();
           c.fillStyle = col; c.font = `800 ${Math.round(r * 1.25)}px Nunito, ui-rounded, sans-serif`; c.textBaseline = 'middle';
-          c.fillText(n.f, x + w / 2, top + 1);
+          c.fillText(n.f, x + w / 2, cy + 1);
         }
       }
     }
