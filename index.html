@@ -1109,12 +1109,10 @@ function wanted(ago) {
 // sure: found by looking for that very note, or a wrong note whose turn to count has come.
 function heard(m, ago, sure) {
   if (!song || (LEARN && LEARN.st && LEARN.st.k === 'listen')) { micShow(m); return; }   // nothing to catch: just show what was heard
-  // Heard only by its pitch: if the violin (or the kitten's hand) is playing that very note, it's the app.
-  // So is a note it plays in another octave, unless she was wanted on exactly the pitch heard.
-  if (!sure) {
-    const app = selfNew();
-    if (app.includes(m) || (wanted(ago).indexOf(m) < 0 && app.some(x => (x - m) % 12 === 0))) return;
-  }
+  // Heard only by its pitch, the same note the violin (or the kitten's hand) is playing in some octave:
+  // that's the app, unless she was wanted on exactly the pitch heard. Then they sound the same,
+  // so she gets the benefit of the doubt.
+  if (!sure && wanted(ago).indexOf(m) < 0 && selfNew().some(x => (x - m) % 12 === 0)) return;
   const w = wanted(ago);
   let use = w.indexOf(m) >= 0 ? m : w.find(x => (x - m) % 12 === 0);   // the right note, in any octave
   // Heard only by its pitch, an octave away from a note she just played with her other hand: that's
@@ -1182,10 +1180,10 @@ function chordCheck(t) {
   const bin = ac.sampleRate / big.fftSize, hi = Math.min(fine.length - 3, Math.round(4000 / bin));
   let top = -Infinity; for (let k = Math.round(60 / bin); k < hi; k++) if (fine[k] > top) top = fine[k];
   // Overtones the app's new notes share with hers prove nothing either: the violin starting a note
-  // makes them jump up just like her key would (when it plays her very note, the violin wins: they
-  // sound the same). Nor do the overtones of her own notes still ringing (her left-hand C3 rings at C4).
+  // makes them jump up just like her key would. (When it plays her very note they sound the same:
+  // she gets the benefit of the doubt.) Nor do the overtones of her own notes still ringing (her left-hand C3 rings at C4).
   const app = selfNew();
-  w.forEach(m => { if (noteRose(m, fine, bin, top, MIC.want.concat([...MIC.got]).filter(x => x < m), app.concat(MIC.mine.filter(x => x.until > t && x.m < m).map(x => x.m)))) heard(m, ago, true); });
+  w.forEach(m => { if (noteRose(m, fine, bin, top, MIC.want.concat([...MIC.got]).filter(x => x < m), app.filter(x => x !== m).concat(MIC.mine.filter(x => x.until > t && x.m < m).map(x => x.m)))) heard(m, ago, true); });
 }
 const FLUX = 0.3;    // how big a jump in new sound counts as a key strike
 const MIC = { want: null, big: null, bigSpec: null, ref: null, ref0: null, win: 0, got: new Set(), wrong: null, hitT: 0, spec: null, prev: null, prev2: null, stream: null, src: null, an: null, sink: null, buf: null, y: null, d: null, timer: 0, floor: 0.004, lows: [], arm: 0, skip: false, cand: null, candN: 0, last: null, held: [], mine: [], showT: 0, ring: new Set(), ringN: 0, n: 0, strong: false, quietT: 0 };
