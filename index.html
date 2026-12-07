@@ -51,6 +51,8 @@ h1,h2{line-height:1.08;text-wrap:balance;margin:0}
 .hbtn.busy{border-color:var(--blue);pointer-events:none}
 .hbtn.busy svg{animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.brand.whee svg{animation:catSpin .75s ease-in-out infinite}
+@keyframes catSpin{0%{transform:none}40%{transform:translateY(-6px) rotate(200deg) scale(1.15)}75%{transform:translateY(0) rotate(360deg)}100%{transform:rotate(360deg)}}
 body.can-add .addhome{display:inline-flex}
 .a2hs{border:0;border-radius:24px;padding:26px 24px 22px;width:min(420px,92vw);color:var(--ink);box-shadow:0 24px 60px -20px rgba(22,51,107,.55)}
 .a2hs::backdrop{background:rgba(22,51,107,.35)}
@@ -685,6 +687,8 @@ body.listening:not(.learn) .khead{margin-bottom:4px}
     if (b.classList.contains('busy')) return;
     b.classList.add('busy');
     d('refreshTx').textContent = 'Refreshing\u2026';
+    var cat = document.querySelector('.brand');
+    if (cat) cat.classList.add('whee');
     setTimeout(function () { location.replace(location.pathname + '?r=' + Date.now()); }, 1500);
   });
   var dlg = d('a2hs');
