@@ -784,6 +784,7 @@ function click(t, accent, full) {   // full: count-in clicks skip the metronome 
   g.gain.linearRampToValueAtTime(accent ? 0.5 : 0.3, t + 0.002);
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
   o.connect(g); g.connect(full ? master : metroBus); o.start(t); o.stop(t + 0.06);
+  selfNote(accent ? 92 : 86, t + 0.06);   // so listening doesn't take the click for a note she played
 }
 function silence() {
   if (!ac) return;
@@ -1084,8 +1085,9 @@ function heard(m, ago, sure) {
   const k = keyEl(use);
   if (k) { k.classList.add('press'); setTimeout(() => k.classList.remove('press'), 240); }
   micShow(use, use !== m || w.indexOf(m) >= 0);
+  micLet(use);   // playing another note with the same hand means she let go of the long one
   const held = noteIn(use, k, ago);
-  if (held) MIC.held.push(held);
+  if (held) MIC.held.push({ note: held, n: MIC.n });
 }
 // Is note m among the notes that just got louder? Each overtone (up to the 6th) must jump up by 6 dB
 // since just before the key strike (the quick look, which reacts fast) and stand out at exactly that
@@ -1129,8 +1131,17 @@ function chordCheck(t) {
 }
 const FLUX = 0.3;    // how big a jump in new sound counts as a key strike
 const MIC = { want: null, big: null, bigSpec: null, ref: null, ref0: null, win: 0, got: new Set(), wrong: null, hitT: 0, spec: null, prev: null, prev2: null, stream: null, src: null, an: null, sink: null, buf: null, y: null, d: null, timer: 0, floor: 0.004, lows: [], arm: 0, skip: false, cand: null, candN: 0, last: null, held: [], showT: 0, ring: new Set(), ringN: 0, n: 0, strong: false, quietT: 0 };
-// A new key strike means she let go of the last notes (a real piano can't tell us when a key goes up).
-function micLet() { MIC.held.forEach(n => { if (n.h === 'holding') n.h = 'let'; }); MIC.held = []; }
+// A real piano can't tell us when a key goes up. A long note counts as let go once she plays another note
+// with the same hand (left hand below middle C), or that key again. Not on just any new sound: the
+// metronome's click, or her other hand, would end every long note before it could be held.
+// m: the note just heard (none: let go of everything).
+function micLet(m) {
+  MIC.held = MIC.held.filter(x => {
+    if (m != null && (x.n === MIC.n || (x.note.m < 60) !== (m < 60))) return true;   // played with it (a chord), or the other hand
+    if (x.note.h === 'holding') x.note.h = 'let';
+    return false;
+  });
+}
 function micShow(m, good) {
   const c = $('micChip');
   $('micTx').textContent = 'I heard ' + NAMES[m % 12];
@@ -1189,7 +1200,7 @@ function micTick() {
     if (MIC.win && MIC.wrong != null && !MIC.got.size) heard(MIC.wrong, (t - MIC.win) / 1000, true);   // the last strike's wrong note
     MIC.strong = rms > quiet * 1.8;   // loud enough to be the same key played again, not a held one wobbling
     MIC.arm = t; MIC.hitT = t; MIC.lows = [rms]; MIC.cand = null; MIC.candN = 0; MIC.n++;
-    micLet(); MIC.got = new Set(); MIC.wrong = null;
+    MIC.got = new Set(); MIC.wrong = null;
     MIC.want = wanted(0.03);   // look only for the notes wanted when this key was struck, not the ones after
     MIC.ref0.set(MIC.ref); MIC.win = t;   // the sound just before this strike
     return;
@@ -1200,7 +1211,7 @@ function micTick() {
   const fresh = MIC.arm || MIC.last == null || (m - MIC.last) % 12 !== 0;   // octave flips while a note fades don't count
   if (!fresh || MIC.candN < 2) return;
   const ago = MIC.arm ? (t - MIC.arm) / 1000 + 0.03 : 0.07;
-  if (!MIC.arm && !MIC.win) { micLet(); MIC.got = new Set(); MIC.n++; MIC.strong = false; }   // a new note without a strike (played smoothly)
+  if (!MIC.arm && !MIC.win) { MIC.got = new Set(); MIC.n++; MIC.strong = false; }   // a new note without a strike (played smoothly)
   MIC.arm = 0; MIC.last = m;
   heard(m, ago);
 }
