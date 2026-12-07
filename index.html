@@ -48,6 +48,9 @@ h1,h2{line-height:1.08;text-wrap:balance;margin:0}
 .addhome{display:none}
 .a2hs ol svg{width:20px;height:20px;flex:none;color:var(--blue)}
 .hbtn svg{width:16px;height:16px;flex:none;color:var(--blue)}
+.hbtn.busy{border-color:var(--blue);pointer-events:none}
+.hbtn.busy svg{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 body.can-add .addhome{display:inline-flex}
 .a2hs{border:0;border-radius:24px;padding:26px 24px 22px;width:min(420px,92vw);color:var(--ink);box-shadow:0 24px 60px -20px rgba(22,51,107,.55)}
 .a2hs::backdrop{background:rgba(22,51,107,.35)}
@@ -92,7 +95,7 @@ body.can-add .addhome{display:inline-flex}
   </button>
   <button class="hbtn" id="refresh" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
-    Refresh
+    <span id="refreshTx">Refresh</span>
   </button>
   <button class="hbtn addhome" id="addHome" type="button" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg>
@@ -676,8 +679,13 @@ body.listening:not(.learn) .khead{margin-bottom:4px}
   if (isIOS && !installed) document.body.classList.add('can-add');
   d('a2hsWhere').textContent = isPad ? 'Top right of Safari, next to the address bar.' : "In Safari. If you can't see it, tap \u2022\u2022\u2022 first.";
   /* Refresh: load a brand-new address so Safari and GitHub can't serve an old saved copy. */
+  /* Spin the arrow and say "Refreshing…" first, so she sees it working before the page reloads. */
   d('refresh').addEventListener('click', function () {
-    location.replace(location.pathname + '?r=' + Date.now());
+    var b = d('refresh');
+    if (b.classList.contains('busy')) return;
+    b.classList.add('busy');
+    d('refreshTx').textContent = 'Refreshing\u2026';
+    setTimeout(function () { location.replace(location.pathname + '?r=' + Date.now()); }, 600);
   });
   var dlg = d('a2hs');
   d('addHome').addEventListener('click', function () { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
