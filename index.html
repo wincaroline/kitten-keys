@@ -370,6 +370,10 @@ body.in-song.nav-off:not(.learn) .navShow{display:inline-grid}
 body.in-song.nav-off:not(.learn) .navPlay{display:inline-grid}
 body.learn #navHide{display:none}   /* Learn keeps its top bar: no hide button there */
 body.in-song.nav-off .navPlay[hidden]{display:none}
+/* Back, Restart and Settings also float while the bar is hidden: Back top-left, the rest beside Play. */
+.navBack{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:4}
+.navFl{display:none;flex:none;padding:0;background:rgba(255,255,255,.92);box-shadow:0 6px 16px -8px rgba(22,51,107,.5)}
+body.in-song.nav-off:not(.learn) .navFl{display:inline-grid}
 </style>
 <section id="play" aria-label="Practice">
   <header class="top">
@@ -383,8 +387,13 @@ body.in-song.nav-off .navPlay[hidden]{display:none}
       <button class="ic" id="navHide" aria-label="Hide the top bar" title="Hide the top bar"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 11.5 9 6.5l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
   </header>
+  <div class="navBack">
+  <button class="ic navFl" id="navBack" aria-label="Back to the song menu" title="Back"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3 5 9l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
   <div class="navFloat">
+  <button class="ic navFl" id="navRestart" aria-label="Back to the start" title="Back to the start"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3v12M15 3 6 9l9 6z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
   <button class="navPlay" id="navPlay" aria-label="Play" title="Play"></button>
+  <button class="ic navFl" id="navSet" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="setPanel"><svg class="gear" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10.3 1.8h3.4l.5 2.7a8 8 0 0 1 2 1.2l2.6-.9 1.7 2.9-2.1 1.8a8 8 0 0 1 0 2.3l2.1 1.8-1.7 2.9-2.6-.9a8 8 0 0 1-2 1.2l-.5 2.7h-3.4l-.5-2.7a8 8 0 0 1-2-1.2l-2.6.9-1.7-2.9 2.1-1.8a8 8 0 0 1 0-2.3L3.5 7.7l1.7-2.9 2.6.9a8 8 0 0 1 2-1.2zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg></button>
   <button class="ic navShow" id="navShow" aria-label="Show the top bar" title="Show the top bar"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 6.5 9 11.5l5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
   <div class="scrim" id="setScrim"></div>
@@ -2061,8 +2070,9 @@ $('paper').addEventListener('click', e => {
 });
 const setOpen = o => {
   document.body.classList.toggle('set-open', o);
-  $('setBtn').setAttribute('aria-expanded', o);
-  if (o) setTimeout(() => $('setClose').focus({ preventScroll: true }), 50); else if ($('setPanel').contains(document.activeElement)) $('setBtn').focus();
+  $('setBtn').setAttribute('aria-expanded', o); $('navSet').setAttribute('aria-expanded', o);
+  if (o) setTimeout(() => $('setClose').focus({ preventScroll: true }), 50);
+  else if ($('setPanel').contains(document.activeElement)) $(document.body.classList.contains('nav-off') && !LEARN ? 'navSet' : 'setBtn').focus();
 };
 $('setBtn').addEventListener('click', () => setOpen(!document.body.classList.contains('set-open')));
 $('setClose').addEventListener('click', () => setOpen(false));
@@ -2170,6 +2180,9 @@ function setNav(off) {
 }
 $('navHide').addEventListener('click', () => { setNav(true); $('navShow').focus(); });
 $('navPlay').addEventListener('click', () => $('playBtn').click());   // the floating Play/Pause, while the bar is hidden
+$('navBack').addEventListener('click', () => $('back').click());        // floating Back, Restart and Settings, while the bar is hidden
+$('navRestart').addEventListener('click', () => $('restart').click());
+$('navSet').addEventListener('click', () => $('setBtn').click());
 $('navShow').addEventListener('click', () => { setNav(false); $('navHide').focus(); });
 let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => song && !GAME && render(), 120); }).observe($('sheetWrap'));
 new ResizeObserver(() => { if (song && GAME) { sizeLane(); gameDraw(); } }).observe($('laneWrap'));
