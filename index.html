@@ -871,7 +871,8 @@ function render() {
   bpr = LW >= 680 ? 4 : 2; scale = W / LW;
   const B0 = RANGE ? RANGE[0] : 0, B1 = RANGE ? RANGE[1] : song.bars;
   const showV = S.showViolin && !LEARN, rows = Math.ceil((B1 - B0) / bpr);
-  const vGap = showV ? 112 : 0, Hs = vGap + 122 + 108;
+  const showL = !LEARN || LEARN.track === 'both';   // right-hand lessons show only the treble staff
+  const vGap = showV ? 112 : 0, Hs = vGap + (showL ? 230 : 150);
   box.innerHTML = '';
   const r = new VF.Renderer(box, VF.Renderer.Backends.SVG);
   r.resize(LW, rows * Hs + 10);
@@ -885,26 +886,31 @@ function render() {
   for (let s = 0; s < rows; s++) {
     const top = s * Hs, vy = top, ry = top + vGap, ly = ry + 122;
     const extra = s === 0 ? 78 : 44, bw = (LW - x0 - 8 - extra) / bpr;
-    const sys = { top: (showV ? vy : ry) + 28, bot: ly + 92, bars: [] };
+    const bot = showL ? ly + 92 : ry + 120;
+    const sys = { top: (showV ? vy : ry) + 28, bot, bars: [] };
     const band = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     band.setAttribute('class', 'band'); band.setAttribute('x', x0 - 4); band.setAttribute('y', ry + 30);
-    band.setAttribute('width', LW - x0 - 4); band.setAttribute('height', ly + 92 - ry - 30); band.setAttribute('rx', 8);
+    band.setAttribute('width', LW - x0 - 4); band.setAttribute('height', bot - ry - 30); band.setAttribute('rx', 8);
     svg.appendChild(band);
     ctx.save(); ctx.setFont('Nunito', 12, 'bold'); ctx.setFillStyle('#5d6f8c');
     if (showV) ctx.fillText(s ? 'Vln.' : 'Violin', 4, vy + 64);
-    ctx.fillText(s ? 'Pno.' : 'Piano', 4, ry + 124); ctx.restore();
+    ctx.fillText(s ? 'Pno.' : 'Piano', 4, ry + (showL ? 124 : 64)); ctx.restore();
     for (let j = 0; j < bpr; j++) {
       const bar = B0 + s * bpr + j; if (bar >= B1) break;
       const x = x0 + (j ? extra + j * bw : 0), w = j ? bw : bw + extra;
       const mk = (y, clef) => { const st = new VF.Stave(x, y, w); if (!j) st.addClef(clef); if (!bar) st.addTimeSignature(song.beats + '/4'); if (bar === song.bars - 1) st.setEndBarType(VF.Barline.type.END); return st.setContext(ctx); };
       const parts = [];
       if (showV) parts.push(['violin', mk(vy, 'treble'), 'treble']);
-      parts.push(['rh', mk(ry, 'treble'), 'treble'], ['lh', mk(ly, 'bass'), 'bass']);
+      parts.push(['rh', mk(ry, 'treble'), 'treble']);
+      if (showL) parts.push(['lh', mk(ly, 'bass'), 'bass']);
       parts.forEach(p => p[1].draw());
-      const rh = parts[parts.length - 2][1], lh = parts[parts.length - 1][1], first = parts[0][1];
+      const first = parts[0][1], last = parts[parts.length - 1][1];
       const con = (a, b, type) => new VF.StaveConnector(a, b).setType(type).setContext(ctx).draw();
-      if (!j) { con(rh, lh, VF.StaveConnector.type.BRACE); con(first, lh, VF.StaveConnector.type.SINGLE_LEFT); }
-      con(rh, lh, bar === song.bars - 1 ? VF.StaveConnector.type.BOLD_DOUBLE_RIGHT : VF.StaveConnector.type.SINGLE_RIGHT);
+      if (showL) {
+        const rh = parts[parts.length - 2][1];
+        if (!j) { con(rh, last, VF.StaveConnector.type.BRACE); con(first, last, VF.StaveConnector.type.SINGLE_LEFT); }
+        con(rh, last, bar === song.bars - 1 ? VF.StaveConnector.type.BOLD_DOUBLE_RIGHT : VF.StaveConnector.type.SINGLE_RIGHT);
+      }
       const voices = parts.map(([p, st, clef]) => {
         const ns = barNotes(p, song[p], bar, clef, p === 'rh' ? lyr : null, p === 'rh' ? fing : p === 'lh' ? lfing : null);
         const v = new VF.Voice({ num_beats: song.beats, beat_value: 4 }).setStrict(false).addTickables(ns);
@@ -1559,7 +1565,9 @@ function learnStep(j) {
   L.hands = st.h === 'both' ? ['rh', 'lh'] : [st.h];
   const inside = n => n[0] >= st.a - 1e-6 && n[0] < st.b - 1e-6;
   // What the game plays: everything when listening; otherwise the violin and whichever hand she isn't playing.
-  const parts = st.k === 'listen' ? ['violin', 'rh', 'lh'] : st.k === 'wait' ? [] : ['violin', 'rh', 'lh'].filter(p => !L.hands.includes(p));
+  // Right-hand lessons leave the left hand out entirely.
+  const all = L.track === 'both' ? ['violin', 'rh', 'lh'] : ['violin', 'rh'];
+  const parts = st.k === 'listen' ? all : st.k === 'wait' ? [] : all.filter(p => !L.hands.includes(p));
   events = parts.flatMap(p => song[p].filter(inside).map(n => ({ t: n[0], d: n[1], m: n[2], p }))).sort((x, y) => x.t - y.t);
   L.notes = L.hands.flatMap(p => song[p].filter(inside).map(n => ({ t: n[0], d: n[1], m: n[2], p, hit: false }))).sort((x, y) => x.t - y.t);
   END = st.b; T.pos = st.k === 'wait' ? L.notes[0].t : st.a; lastBar = -1;
@@ -1643,9 +1651,7 @@ function learnTap(m, k, ago = 0) {
     if (!n) { L.miss++; flash(k, 'bad'); group.forEach(x => flash(keyEl(x.m), 'nudge')); return; }
     n.hit = true; flash(k, 'good');
     if (group.length > 1) { learnPaint(); ui(); return; }   // the other hand still has its key to press
-    // When she plays the right hand alone, the left hand joins in so it sounds like music.
-    const nx = L.notes.find(x => !x.hit), until = nx ? nx.t : L.st.b;
-    if (!L.hands.includes('lh')) song.lh.forEach(x => { if (x[0] >= n.t - 1e-6 && x[0] < until - 1e-6) piano(x[2], ac.currentTime + 0.01, 1.4, 0.26); });
+    const nx = L.notes.find(x => !x.hit);
     if (nx) T.pos = nx.t;
     else {
       L.wDone = true; markDone();
