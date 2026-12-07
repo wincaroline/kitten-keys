@@ -1620,9 +1620,9 @@ try { LP = JSON.parse(localStorage.getItem('kk-learn') || '{}'); } catch (e) {}
 const saveLP = () => { try { localStorage.setItem('kk-learn', JSON.stringify(LP)); } catch (e) {} };
 const PAW = '<svg viewBox="0 0 24 24" aria-hidden="true"%s><ellipse cx="12" cy="16.5" rx="5.2" ry="4.3"/><circle cx="5.3" cy="10.5" r="2.3"/><circle cx="9.4" cy="6" r="2.4"/><circle cx="14.6" cy="6" r="2.4"/><circle cx="18.7" cy="10.5" r="2.3"/></svg>';
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>';
-// How early/late a note can be and still count: half a beat, and never under half a second, so she
+// How early/late a note can be and still count: a whole beat, and never under 0.8 seconds, so she
 // doesn't have to be exact. (She can't steal a neighbour's turn: the closest note of that key wins.)
-const hitWin = () => Math.max(0.5, 30 / S.bpm);
+const hitWin = () => Math.max(0.8, 60 / S.bpm);
 
 // track: 'rh' (right hand) or 'both'. Step: k = listen | wait | beat; h = the hands she plays.
 function stopsFor(s, track = 'rh') {
@@ -1878,11 +1878,10 @@ function learnEnded() {
   if (st.k === 'listen') { markDone(); L.msg = '<b>Nice listening!</b> Now you try.'; }
   else {
     const n = L.notes.length, h = L.notes.filter(x => x.hit).length, r = h / n;
-    const stars = r >= 0.95 ? 3 : r >= 0.8 ? 2 : r >= 0.6 ? 1 : 0;
-    const sk = stars ? markDone() : null;
+    const pass = r > 0.1, sk = pass ? markDone() : null;   // any real try moves her on
     const back = L.stop.steps.find(x => x.k === 'wait');
-    L.msg = `<span class="st">${'★'.repeat(stars)}<s>${'★'.repeat(3 - stars)}</s></span> You played <b>${h} of ${n}</b> notes on the beat. `
-      + (stars === 3 ? 'Purr-fect!' : stars ? 'Well done!' : `Almost! Try again${back ? `, or practice with <b>${back.label}</b>` : ''}.`) + skipNote(sk);
+    L.msg = `You played <b>${h} of ${n}</b> notes on the beat. `
+      + (r >= 0.9 ? 'Purr-fect!' : pass ? 'Well done!' : `Almost! Try again${back ? `, or practice with <b>${back.label}</b>` : ''}.`) + skipNote(sk);
   }
   ui(); stepFinished();
 }
