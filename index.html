@@ -1103,8 +1103,12 @@ function micWait() {
   const go = () => { document.removeEventListener('touchend', go); document.removeEventListener('click', go); if (S.listen) micStart(); };
   document.addEventListener('touchend', go); document.addEventListener('click', go);
 }
+// While listening, the app stays quiet (Hear piano and violin off) so it hears only her piano.
+// Switching listening off puts them back the way they were.
 function setListen(on) {
-  S.listen = on; save();
+  if (on && !S.listen) { S.hearBefore = [S.hearPiano, S.hearViolin]; S.hearPiano = S.hearViolin = false; }
+  else if (!on && S.listen && S.hearBefore) { S.hearPiano = S.hearBefore[0]; S.hearViolin = S.hearBefore[1]; delete S.hearBefore; }
+  S.listen = on; save(); ui();
   $('listenTg').setAttribute('aria-pressed', on);
   document.body.classList.toggle('listening', on);
   if (on) micStart(); else { micStop(); micNote(''); }
