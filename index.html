@@ -445,6 +445,7 @@ body.game .lane{display:block}
 .pop.perfect{color:var(--ok)}
 .pop.good{color:var(--blue)}
 .pop.ok{color:var(--mute)}
+.pop.held{color:var(--ok);font-size:26px}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}20%{opacity:1;transform:translate(-50%,0) scale(1.12)}100%{opacity:0;transform:translate(-50%,-56px) scale(1)}}
 body.game .only-sheet,body:not(.game) .only-game{display:none}
 body.game:not(.glh) .legend .l{display:none}
@@ -509,6 +510,7 @@ body.game .wk{font-size:17px;color:#7d8fae}
 .res .say{color:var(--mute);margin:0 0 16px;font-size:17px;line-height:1.35}
 .res dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 18px}
 .res dl div{background:var(--soft);border-radius:14px;padding:8px 2px}
+.res dl div.held{grid-column:1/-1;background:#e3f4ea}
 .res dt{font-size:13px;font-weight:700;color:var(--mute)}
 .res dd{margin:0;font-size:24px;font-weight:800;color:var(--deep)}
 .res .acts{display:flex;gap:10px}
@@ -658,6 +660,14 @@ function piano(m, t, dur, vel = 0.42) {
   });
   f.connect(g); g.connect(master);
   track(g, oscs, t, end + 0.5);
+  return g;
+}
+// Let go of a key: fade the note out now instead of at its planned end.
+function release(g, from = 0) {
+  if (!g || !ac) return;
+  if (from > ac.currentTime + 0.01) { setTimeout(() => release(g), (from - ac.currentTime) * 1000); return; }
+  const t = ac.currentTime, v = g.gain.value;
+  g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, t, 0.07);
 }
 function violin(m, t, dur, vel = 0.13) {
   const g = ac.createGain(), f = ac.createBiquadFilter(), f0 = hz(m);
@@ -869,15 +879,25 @@ function buildKeys(lo = LO, hi = HI) {
     black.map(m => `<div class="bk" data-m="${m}" style="left:${(white.indexOf(m - 1) + 1) * ww - ww * 0.3}%;width:${ww * 0.6}%"></div>`).join('');
 }
 const keyEl = m => $('keys').querySelector(`[data-m="${m}"]`);
-function keyDown(k) {
+/* Each finger (or the mouse) that is down: its ringing note, and the game note it is holding. */
+const fingers = new Map();
+function keyDown(k, id) {
   if (!k) return;
-  audio(); piano(+k.dataset.m, ac.currentTime, 0.6);
+  audio();
+  const g = piano(+k.dataset.m, ac.currentTime, 8);   // rings (fading like a real piano) until the key is let go
   k.classList.add('press'); setTimeout(() => k.classList.remove('press'), 180);
-  noteIn(+k.dataset.m, k);
+  const held = noteIn(+k.dataset.m, k);
+  if (id != null) { keyUp(id); fingers.set(id, { g, held, t0: ac.currentTime }); }
+  else setTimeout(() => release(g), 600);
+}
+function keyUp(id) {
+  const f = fingers.get(id); if (!f) return;
+  fingers.delete(id); release(f.g, f.t0 + 0.3);   // even a quick tap rings for a moment
+  if (f.held && f.held.h === 'holding') f.held.h = 'let';   // let go too soon: still caught, just no hold star
 }
 // Every note she plays comes through here. Later, listening to a real piano can call it too.
 function noteIn(m, k) {
-  if (GAME) gameTap(m, k);
+  if (GAME) return gameTap(m, k);
   else if (LEARN) learnTap(m, k || keyEl(m));
 }
 /* Fingers: use touchstart and cancel Safari's own gestures, so fast repeat taps and chords
@@ -886,14 +906,18 @@ $('keys').addEventListener('touchstart', e => {
   e.preventDefault();
   for (let i = 0; i < e.changedTouches.length; i++) {
     const t = e.changedTouches[i], el = document.elementFromPoint(t.clientX, t.clientY);
-    keyDown(el && el.closest('[data-m]'));
+    keyDown(el && el.closest('[data-m]'), 't' + t.identifier);
   }
 }, { passive: false });
+const touchUp = e => { for (let i = 0; i < e.changedTouches.length; i++) keyUp('t' + e.changedTouches[i].identifier); };
+document.addEventListener('touchend', touchUp); document.addEventListener('touchcancel', touchUp);
 /* Mouse and pen (touch is handled above). */
 $('keys').addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch') return;
-  keyDown(e.target.closest('[data-m]'));
+  keyDown(e.target.closest('[data-m]'), 'p' + e.pointerId);
 });
+const pointerUp = e => { if (e.pointerType !== 'touch') keyUp('p' + e.pointerId); };
+window.addEventListener('pointerup', pointerUp); window.addEventListener('pointercancel', pointerUp);
 
 /* ---------- Animation frame ---------- */
 let lastKeys = '', lastBar = -1;
@@ -963,6 +987,8 @@ function beatUI(b, songB) {
 let GAME = false, pickId = null;
 const FALL = 4;                                    // beats a note takes to fall the whole lane
 const WIN = { perfect: 0.1, good: 0.2, ok: 0.32 }; // seconds early/late for each grade
+const LONG = 2, HOLD = 0.8;   // notes of 2+ beats are hold notes; holding 80% of the note earns the hold
+const isLong = n => n.d >= LONG;
 const RATINGS = ['Okay', 'Good', 'Great', 'Perfect'];
 const SAY = [
   'Nice try! Pick the snail speed and have another go.',
@@ -970,7 +996,7 @@ const SAY = [
   'Great playing! You caught nearly every note.',
   'Purr-fect! You caught every single note!'
 ];
-const G = { notes: [], hits: { perfect: 0, good: 0, ok: 0, miss: 0 }, streak: 0, best: 0, done: false, end: 0 };
+const G = { notes: [], hits: { perfect: 0, good: 0, ok: 0, miss: 0, held: 0 }, streak: 0, best: 0, done: false, end: 0 };
 const geo = new Map();
 let laneW = 0, laneH = 0, dpr = 1, lastHint = '';
 const gameLead = () => song.beats * Math.ceil(FALL / song.beats);
@@ -980,7 +1006,7 @@ try { BEST = JSON.parse(localStorage.getItem('kk-best') || '{}'); } catch (e) {}
 function gameReset() {
   const parts = S.gameLh ? ['rh', 'lh'] : ['rh'];
   G.notes = parts.flatMap(p => song[p].map(n => ({ t: n[0], d: n[1], m: n[2], p, j: null }))).sort((a, z) => a.t - z.t || a.m - z.m);
-  G.hits = { perfect: 0, good: 0, ok: 0, miss: 0 }; G.streak = 0; G.best = 0; G.done = false;
+  G.hits = { perfect: 0, good: 0, ok: 0, miss: 0, held: 0 }; G.streak = 0; G.best = 0; G.done = false;
   const last = G.notes[G.notes.length - 1];
   G.end = Math.min(END, last.t + Math.max(last.d, 1)) + 0.3;
   T.pos = 0; lastHint = '';
@@ -1024,14 +1050,22 @@ function gameDraw() {
   // notes (white-key notes first so black-key notes sit on top)
   for (const black of [false, true]) {
     for (const n of G.notes) {
-      if (n.j && (n.j !== 'miss' || G.done)) continue;
+      const holding = n.h === 'holding';
+      if (n.j && !holding && (n.j !== 'miss' || G.done)) continue;
       const g = geo.get(n.m); if (!g || g.black !== black) continue;
+      const pad = black ? 1 : 4, x = g.x + pad, w = g.w - pad * 2;
       const bot = hitY - (n.t - b) * ppb; if (bot < -4) break;
       const h = Math.max(n.d * ppb - 6, 26), top = bot - h; if (top > laneH) continue;
-      const pad = black ? 1 : 4, x = g.x + pad, w = g.w - pad * 2;
+      if (holding) {   // the part still to hold, shrinking into the line, with a goal tick at the 80% mark
+        const goal = hitY - (n.t + n.d * HOLD - b) * ppb;
+        c.fillStyle = '#2f9e6e'; rrect(c, x, top, w, Math.max(hitY - top, 4), Math.min(10, w / 3)); c.fill();
+        if (goal < hitY) { c.fillStyle = '#fff'; c.fillRect(x + 3, goal - 1.5, w - 6, 3); }
+        continue;
+      }
       const lh = n.p === 'lh';
       c.fillStyle = n.j === 'miss' ? '#cfd8e6' : black ? (lh ? '#c4532a' : '#2a5fb8') : (lh ? '#ef8f6a' : '#3d7be0');
       rrect(c, x, top, w, h, Math.min(10, w / 3)); c.fill();
+      if (isLong(n) && n.j !== 'miss' && w >= 10) { c.fillStyle = 'rgba(255,255,255,.35)'; rrect(c, x + w / 2 - 2, top + 6, 4, Math.max(h - 34, 4), 2); c.fill(); }
       if (w >= 16 && n.j !== 'miss') {
         const fs = Math.max(11, Math.min(20, w * 0.42));
         c.fillStyle = '#fff'; c.font = `800 ${fs}px Nunito, ui-rounded, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
@@ -1056,6 +1090,11 @@ function gameFrame() {
     for (const n of G.notes) {
       if (n.t > b) break;
       if (!n.j && (b - n.t) * sec > WIN.ok) { n.j = 'miss'; G.hits.miss++; G.streak = 0; }
+      if (n.h === 'holding' && b >= n.t + n.d * HOLD) {
+        n.h = 'held'; G.hits.held++;
+        const k = keyEl(n.m); if (k) { k.classList.add('good'); setTimeout(() => k.classList.remove('good'), 300); }
+        popAt(n.m, 'held', 'Held it!');
+      }
     }
     if (b >= G.end) { gameFinish(); return; }
   }
@@ -1090,24 +1129,31 @@ function gameTap(m, k) {
   const j = gap <= WIN.perfect ? 'perfect' : gap <= WIN.good ? 'good' : 'ok';
   pick.j = j; G.hits[j]++; G.streak++; G.best = Math.max(G.best, G.streak);
   k.classList.add('good'); setTimeout(() => k.classList.remove('good'), 220);
+  if (isLong(pick)) pick.h = 'holding';
+  popAt(m, j, isLong(pick) ? 'Hold it…' : j === 'perfect' ? 'Perfect!' : j === 'good' ? 'Good!' : 'OK');
+  return isLong(pick) ? pick : null;
+}
+function popAt(m, cls, text) {
   const g = geo.get(m); if (!g) return;
   const p = document.createElement('span');
-  p.className = 'pop ' + j; p.textContent = j === 'perfect' ? 'Perfect!' : j === 'good' ? 'Good!' : 'OK';
+  p.className = 'pop ' + cls; p.textContent = text;
   p.style.left = (g.x + g.w / 2) + 'px';
   $('laneWrap').appendChild(p); setTimeout(() => p.remove(), 800);
 }
 function gameFinish() {
   stop(false); G.done = true; T.pos = 0;
   G.notes.forEach(n => { if (!n.j) { n.j = 'miss'; G.hits.miss++; } });
-  const H = G.hits, total = G.notes.length;
-  const score = (H.perfect + H.good * 0.8 + H.ok * 0.5) / total;
+  G.notes.forEach(n => { if (n.h === 'holding') n.h = 'let'; });
+  const H = G.hits, total = G.notes.length, longs = G.notes.filter(isLong).length;
+  const score = (H.perfect + H.good * 0.8 + H.ok * 0.5 + H.held * 0.5) / (total + longs * 0.5);
   const r = H.miss === 0 && score >= 0.9 ? 3 : score >= 0.75 ? 2 : score >= 0.5 ? 1 : 0;
   if (!(BEST[song.id] >= r)) { BEST[song.id] = r; try { localStorage.setItem('kk-best', JSON.stringify(BEST)); } catch (e) {} }
   const star = '<svg viewBox="0 0 24 24"%s><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>';
   $('resStars').innerHTML = [0, 1, 2, 3].map(i => star.replace('%s', i <= r ? ` class="on" style="animation-delay:${0.15 + i * 0.15}s"` : '')).join('');
   $('resT').textContent = RATINGS[r] + '!';
   $('resSay').textContent = SAY[r];
-  $('resStats').innerHTML = [['Perfect', H.perfect], ['Good', H.good], ['OK', H.ok], ['Missed', H.miss]].map(([a, v]) => `<div><dt>${a}</dt><dd>${v}</dd></div>`).join('');
+  $('resStats').innerHTML = [['Perfect', H.perfect], ['Good', H.good], ['OK', H.ok], ['Missed', H.miss]].map(([a, v]) => `<div><dt>${a}</dt><dd>${v}</dd></div>`).join('') +
+    (longs ? `<div class="held"><dt>Long notes held</dt><dd>${H.held} of ${longs}</dd></div>` : '');
   $('result').classList.toggle('top', r === 3);
   const d = $('result'); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
   ui();
