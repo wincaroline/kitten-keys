@@ -691,10 +691,12 @@ const SPEED_ART = {
   turtle: `<svg viewBox="0 0 52 32" aria-hidden="true"><g stroke="#16336b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 14h4M1 20h3" opacity=".45"/><path d="M9 21 5 23" /><path d="M13 22l-4 7h5l3-6M33 22l6 6h4l-5-7" fill="#8fd18f"/><path d="M38 17q3-6 8-5.5a4.5 4.5 0 0 1 0 9q-4 .5-8-1.5" fill="#8fd18f"/><path d="M7 22.5Q7 6 24 6t17 16.5z" fill="#2f9e6e"/><path d="M15 22.5 18 13h12l3 9.5M18 13l-3-5.5M30 13l3-5.5" fill="none" opacity=".55"/></g><circle cx="46" cy="15" r="1.7" fill="#16336b"/></svg>`,
   cat: `<svg viewBox="0 0 52 32" aria-hidden="true"><g stroke="#16336b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12h5M0 18h5M2 24h4" opacity=".45"/><path d="M12 15Q6 12 7 5" fill="none"/><path d="M15 20l-7 7M18 21l-3 8M33 21l6 7M30 22l4 7" fill="none"/><ellipse cx="24" cy="17.5" rx="12" ry="6.5" fill="#ffb347"/><path d="M35 11l1-7 5 4.5h3l4-4.5 1 7.5a7.5 7.5 0 1 1-14-.5z" fill="#ffb347"/><path d="M20 12v5M25 11.5v5" opacity=".55"/></g><circle cx="44" cy="13.5" r="1.6" fill="#16336b"/><circle cx="48.5" cy="13.5" r="1.6" fill="#16336b"/><path d="M45 17.5q1.3 1.2 2.6 0" stroke="#16336b" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>`
 };
-// Learn speeds: snail and turtle are fixed practice speeds; the cat is the song's normal speed.
+// The same three speeds everywhere: the cat is the song's normal speed, the turtle 25 below it, the snail 50 below.
+const normalBpm = () => song ? song.bpm : 104;
+const SPEED_BPM = a => Math.max(40, normalBpm() - ({ snail: 50, turtle: 25, cat: 0 })[a]);
 const LEARN_SPEEDS = [['Very slow', 'snail'], ['Slow', 'turtle'], ['Normal', 'cat']];
-const learnBpm = () => ({ snail: 50, turtle: 60, cat: song ? song.bpm : 104 })[S.learnSpeed] || 60;
-const PRESETS = () => [['Very slow', 60, 'snail'], ['Kinda slow', 80, 'turtle'], ['Normal', song ? song.bpm : 104, 'cat']];
+const learnBpm = () => SPEED_BPM(S.learnSpeed in { snail: 1, turtle: 1, cat: 1 } ? S.learnSpeed : 'turtle');
+const PRESETS = () => [['Very slow', 'snail'], ['Kinda slow', 'turtle'], ['Normal', 'cat']].map(([n, a]) => [n, SPEED_BPM(a), a]);
 const DEF = { navOff: false, bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, showViolin: true, hlPiano: true, gameLh: false, fingers: true, learnSpeed: 'turtle', learnFingers: true, volPiano: 100, volViolin: 70, volMetro: 100 };
 let S = { ...DEF };
 try { Object.assign(S, JSON.parse(localStorage.getItem('kk-settings') || '{}')); } catch (e) {}
