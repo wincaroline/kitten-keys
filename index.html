@@ -317,6 +317,10 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
 .setp .tg{justify-content:flex-start;min-height:48px;font-size:16px}
 .setp .tempo{flex-wrap:wrap;gap:8px;padding:8px}
 .setp .tempo input{flex:1;width:auto;min-width:0}
+.setp .vol{flex-wrap:nowrap;padding:8px 12px}
+.setp .vol span{font-weight:700;color:var(--deep);min-width:52px}
+.setp .vol input{flex:1 1 100px;width:100px}
+.setp .tempo.vol output{min-width:48px;flex:none}
 .setp .tempo output{flex:1 0 100%;font-size:17px}
 .setp .presets{flex:1 0 100%}
 .setp .pre{flex:1;min-height:48px;display:grid;place-items:center}
@@ -362,6 +366,11 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
       <span class="grp">Hear</span>
       <button class="tg no-learn" data-k="hearPiano" aria-pressed="true">Piano</button>
       <button class="tg" data-k="hearViolin" aria-pressed="true">Violin</button>
+    </section>
+    <section>
+      <span class="grp">Volume</span>
+      <label class="tempo vol"><span>Piano</span><input type="range" id="volPiano" min="0" max="100" step="5" aria-label="Piano volume"><output id="volPianoOut"></output></label>
+      <label class="tempo vol"><span>Violin</span><input type="range" id="volViolin" min="0" max="100" step="5" aria-label="Violin volume"><output id="volViolinOut"></output></label>
     </section>
     <section class="only-game">
       <span class="grp">Game</span>
@@ -633,7 +642,7 @@ const SPEED_ART = {
   cat: `<svg viewBox="0 0 52 32" aria-hidden="true"><g stroke="#16336b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12h5M0 18h5M2 24h4" opacity=".45"/><path d="M12 15Q6 12 7 5" fill="none"/><path d="M15 20l-7 7M18 21l-3 8M33 21l6 7M30 22l4 7" fill="none"/><ellipse cx="24" cy="17.5" rx="12" ry="6.5" fill="#ffb347"/><path d="M35 11l1-7 5 4.5h3l4-4.5 1 7.5a7.5 7.5 0 1 1-14-.5z" fill="#ffb347"/><path d="M20 12v5M25 11.5v5" opacity=".55"/></g><circle cx="44" cy="13.5" r="1.6" fill="#16336b"/><circle cx="48.5" cy="13.5" r="1.6" fill="#16336b"/><path d="M45 17.5q1.3 1.2 2.6 0" stroke="#16336b" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>`
 };
 const PRESETS = () => [['Very slow', 60, 'snail'], ['Kinda slow', 80, 'turtle'], ['Normal', song ? song.bpm : 104, 'cat']];
-const DEF = { bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, showViolin: true, hlPiano: true, gameLh: false, fingers: true };
+const DEF = { bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, showViolin: true, hlPiano: true, gameLh: false, fingers: true, volPiano: 100, volViolin: 70 };
 let S = { ...DEF };
 try { Object.assign(S, JSON.parse(localStorage.getItem('kk-settings') || '{}')); } catch (e) {}
 // One-time switch: Violin now starts on, even where an older save had it off.
@@ -659,7 +668,9 @@ $('modes').addEventListener('click', e => {
 $('pickBack').addEventListener('click', () => { location.hash = ''; });
 
 /* ---------- Audio ---------- */
-let ac, master;
+let ac, master, pianoBus, violinBus;
+// Each part's volume (0-100) becomes a gain; squared so the slider feels even to the ear.
+const vol = k => (S[k] / 100) ** 2;
 const live = new Set();
 function audio() {
   if (!ac) {
@@ -667,6 +678,8 @@ function audio() {
     const comp = ac.createDynamicsCompressor();
     master = ac.createGain(); master.gain.value = 0.8;
     master.connect(comp); comp.connect(ac.destination);
+    pianoBus = ac.createGain(); pianoBus.gain.value = vol('volPiano'); pianoBus.connect(master);
+    violinBus = ac.createGain(); violinBus.gain.value = vol('volViolin'); violinBus.connect(master);
   }
   if (ac.state !== 'running') ac.resume();
   return ac;
@@ -692,7 +705,7 @@ function piano(m, t, dur, vel = 0.42) {
     o.type = type; o.frequency.value = f0 * r; og.gain.value = a;
     o.connect(og); og.connect(f); return o;
   });
-  f.connect(g); g.connect(master);
+  f.connect(g); g.connect(pianoBus);
   track(g, oscs, t, end + 0.5); selfNote(m, end + 0.5);
   return g;
 }
@@ -703,24 +716,41 @@ function release(g, from = 0) {
   const t = ac.currentTime, v = g.gain.value;
   g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, t, 0.07);
 }
-function violin(m, t, dur, vel = 0.13) {
-  const g = ac.createGain(), f = ac.createBiquadFilter(), f0 = hz(m);
-  f.type = 'lowpass'; f.frequency.value = 2400; f.Q.value = 0.8;
+/* A soft, warm violin: a bowed sawtooth tone passed through a wooden "body".
+   - Two gentle low-pass filters, opening a little as the bow bites, take off the buzz.
+   - Peaks near 280 Hz and 2.8 kHz are the violin's body and bridge; a dip near 1.4 kHz
+     and a high-shelf cut keep it from sounding nasal or scratchy.
+   - The bow fades in, swells slightly, and the vibrato only starts once the note is sounding. */
+function violin(m, t, dur, vel = 0.11) {
+  const g = ac.createGain(), f0 = hz(m);
+  const top = Math.min(3200, Math.max(1700, f0 * 6));
+  const lp1 = ac.createBiquadFilter(), lp2 = ac.createBiquadFilter();
+  [lp1, lp2].forEach(f => {
+    f.type = 'lowpass'; f.Q.value = 0.5;
+    f.frequency.setValueAtTime(top * 0.55, t);
+    f.frequency.linearRampToValueAtTime(top, t + 0.15);
+  });
+  const eq = [['peaking', 280, 1.2, 4], ['peaking', 1400, 1, -4], ['peaking', 2800, 1.5, 2], ['highshelf', 4500, 0.7, -10]].map(([type, fr, q, db]) => {
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = fr; f.Q.value = q; f.gain.value = db; return f;
+  });
+  [lp1, lp2, ...eq].reduce((a, b) => (a.connect(b), b)).connect(g);
   const lfo = ac.createOscillator(), lg = ac.createGain();
-  lfo.frequency.value = 5.4;
-  lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f0 * 0.007, t + 0.35);
+  lfo.frequency.value = 5.6;
+  lg.gain.setValueAtTime(0, t); lg.gain.setValueAtTime(0, t + 0.18);
+  lg.gain.linearRampToValueAtTime(f0 * 0.005, t + 0.55);
   lfo.connect(lg);
   const end = t + dur - 0.03;
   g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vel, t + 0.09);
-  g.gain.setTargetAtTime(vel * 0.8, t + 0.09, 0.3);
-  g.gain.setTargetAtTime(0, end, 0.06);
-  const oscs = [-6, 6].map(c => {
-    const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f0; o.detune.value = c;
-    lg.connect(o.frequency); o.connect(f); return o;
+  g.gain.linearRampToValueAtTime(vel * 0.85, t + 0.12);
+  g.gain.linearRampToValueAtTime(vel, t + Math.max(0.2, Math.min(dur * 0.5, 0.6)));
+  g.gain.setTargetAtTime(0, end, 0.08);
+  const oscs = [[-4, 'sawtooth', 0.5], [4, 'sawtooth', 0.5], [0, 'sine', 0.35]].map(([c, type, a]) => {
+    const o = ac.createOscillator(), og = ac.createGain();
+    o.type = type; o.frequency.value = f0; o.detune.value = c; og.gain.value = a;
+    lg.connect(o.frequency); o.connect(og); og.connect(lp1); return o;
   });
-  f.connect(g); g.connect(master);
-  track(g, [...oscs, lfo], t, end + 0.4); selfNote(m, end + 0.4);
+  g.connect(violinBus);
+  track(g, [...oscs, lfo], t, end + 0.5); selfNote(m, end + 0.5);
 }
 function click(t, accent) {
   const o = ac.createOscillator(), g = ac.createGain();
@@ -1012,7 +1042,8 @@ function heard(m, ago) {
   const held = noteIn(use, k, ago);
   if (held) MIC.held = held;
 }
-const MIC = { stream: null, src: null, an: null, sink: null, buf: null, y: null, d: null, timer: 0, floor: 0.004, lows: [], arm: 0, skip: false, cand: null, candN: 0, last: null, held: null, showT: 0 };
+const FLUX = 0.35;   // how big a jump in new sound counts as a key strike
+const MIC = { hitT: 0, spec: null, prev: null, stream: null, src: null, an: null, sink: null, buf: null, y: null, d: null, timer: 0, floor: 0.004, lows: [], arm: 0, skip: false, cand: null, candN: 0, last: null, held: null, showT: 0 };
 // A new note means she let go of the last one (a real piano can't tell us when a key goes up).
 function micLet() { if (MIC.held && MIC.held.h === 'holding') MIC.held.h = 'let'; MIC.held = null; }
 function micShow(m, good) {
@@ -1050,9 +1081,17 @@ function micTick() {
   MIC.floor = rms < MIC.floor ? MIC.floor * 0.8 + rms * 0.2 : Math.min(0.03, MIC.floor * 1.001);   // the room's background noise
   const gate = Math.max(0.006, MIC.floor * 3), quiet = MIC.lows.length ? Math.min.apply(null, MIC.lows) : 0;
   MIC.lows.push(rms); if (MIC.lows.length > 5) MIC.lows.shift();
+  // Spectral flux: how much new sound appeared since last time. A key strike shows up here even
+  // when the same note is still ringing and the iPad evens out the volume.
+  const spec = MIC.spec; an.getFloatFrequencyData(spec);
+  const prev = MIC.prev, kMax = Math.min(spec.length, Math.round(5000 / (ac.sampleRate / an.fftSize)));
+  let flux = 0, tot = 0;
+  for (let k = 2; k < kMax; k++) { const v = Math.pow(10, spec[k] / 20) || 0, p = prev[k]; if (v > p) flux += v - p; tot += p; prev[k] = v; }
+  const rel = tot > 0 ? flux / tot : 0;
+  if (window.__micLog) window.__micLog.push([Math.round(t), +rms.toFixed(4), +rel.toFixed(3)]);
   $('micChip').classList.toggle('loud', rms > gate);
   if (rms < gate) { if (rms < gate * 0.6) MIC.last = null; MIC.arm = 0; return; }
-  if (!MIC.arm && rms > quiet * 1.5) { MIC.arm = t; MIC.cand = null; MIC.candN = 0; return; }   // a key was struck; its pitch settles next time
+  if (!MIC.arm && t - MIC.hitT > 90 && (rms > quiet * 1.3 || rel > FLUX)) { MIC.arm = t; MIC.hitT = t; MIC.cand = null; MIC.candN = 0; return; }   // a key was struck; its pitch settles next time
   if (MIC.arm && t - MIC.arm > 300) MIC.arm = 0;
   const m = pitchOf(x, ac.sampleRate); if (m == null) return;
   if (m === MIC.cand) MIC.candN++; else { MIC.cand = m; MIC.candN = 1; }
@@ -1073,7 +1112,9 @@ function micStart() {
     MIC.stream = stream;
     MIC.src = ac.createMediaStreamSource(stream);
     MIC.an = ac.createAnalyser(); MIC.an.fftSize = 2048;
+    MIC.an.smoothingTimeConstant = 0;
     MIC.buf = new Float32Array(MIC.an.fftSize); MIC.y = null;
+    MIC.spec = new Float32Array(MIC.an.frequencyBinCount); MIC.prev = new Float32Array(MIC.an.frequencyBinCount);
     // Safari only runs nodes that lead to the speakers: connect through a silent gain.
     MIC.sink = ac.createGain(); MIC.sink.gain.value = 0;
     MIC.src.connect(MIC.an); MIC.an.connect(MIC.sink); MIC.sink.connect(ac.destination);
@@ -1650,6 +1691,13 @@ $('bpm').addEventListener('input', e => setBpm(+e.target.value));
 $('slower').addEventListener('click', () => setBpm(S.bpm - 4));
 $('faster').addEventListener('click', () => setBpm(S.bpm + 4));
 $('presets').addEventListener('click', e => { const b = e.target.closest('.pre'); if (b) setBpm(+b.dataset.v); });
+['volPiano', 'volViolin'].forEach(k => {
+  $(k).value = S[k]; $(k + 'Out').textContent = S[k] + '%';
+  $(k).addEventListener('input', e => {
+    S[k] = +e.target.value; save(); $(k + 'Out').textContent = S[k] + '%';
+    if (ac) (k === 'volPiano' ? pianoBus : violinBus).gain.setTargetAtTime(vol(k), ac.currentTime, 0.03);
+  });
+});
 document.querySelectorAll('.tg[data-k]').forEach(t => t.addEventListener('click', () => {
   const k = t.dataset.k; S[k] = !S[k]; save();
   if (k === 'metro') freeMetro(S.metro && T.mode !== 'play');
