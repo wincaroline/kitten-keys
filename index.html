@@ -570,13 +570,13 @@ body.listening .mic{display:inline-flex}
 .wk.l[data-f]::after,.bk.l[data-f]::after{box-shadow:0 0 0 2.5px var(--peach);color:#9a4527}
 .bk[data-f]::after{bottom:8px;width:22px;height:22px;line-height:22px;font-size:14px}
 @keyframes hit{from{transform:translateY(3px)}to{transform:none}}
-/* Play mode while listening: she plays her real piano, so the keys shrink to a thin strip that only lights up
-   and the sheet gets the room to show the next row. */
-body.listening:not(.learn):not(.game) .keys{height:clamp(34px,5.5vh,48px)}
-body.listening:not(.learn):not(.game) .wk{font-size:11px;padding-bottom:2px;border-radius:0 0 6px 6px}
-body.listening:not(.learn):not(.game) .wk small,body.listening:not(.learn):not(.game) .wk[data-f]::after,body.listening:not(.learn):not(.game) .bk[data-f]::after{display:none}
-body.listening:not(.learn):not(.game) .kbd{padding-top:6px}
-body.listening:not(.learn):not(.game) .khead{margin-bottom:4px}
+/* Just Play and the game while listening: she plays her real piano, so the keys shrink to a thin strip that only lights up
+   and the sheet (or the falling notes) gets the room. */
+body.listening:not(.learn) .keys{height:clamp(34px,5.5vh,48px)}
+body.listening:not(.learn) .wk{font-size:11px;padding-bottom:2px;border-radius:0 0 6px 6px}
+body.listening:not(.learn) .wk small,body.listening:not(.learn) .wk[data-f]::after,body.listening:not(.learn) .bk[data-f]::after{display:none}
+body.listening:not(.learn) .kbd{padding-top:6px}
+body.listening:not(.learn) .khead{margin-bottom:4px}
 </style>
   <footer class="kbd">
     <div class="khead">
