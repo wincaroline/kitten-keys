@@ -418,7 +418,8 @@ body.in-song.nav-off .navPlay[hidden]{display:none}
     <section>
       <span class="grp">Hear</span>
       <button class="tg no-learn" data-k="hearPiano" aria-pressed="true">Piano</button>
-      <button class="tg" data-k="hearViolin" aria-pressed="true">Violin</button>
+      <button class="tg no-game" data-k="hearViolin" aria-pressed="true">Violin</button>
+      <button class="tg only-game" data-k="gameViolin" aria-pressed="false">Violin</button>
     </section>
     <section>
       <span class="grp">Volume</span>
@@ -531,7 +532,7 @@ body.game .lane{display:block}
 .pop.ok{color:var(--mute)}
 .pop.held{color:var(--ok);font-size:26px}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}20%{opacity:1;transform:translate(-50%,0) scale(1.12)}100%{opacity:0;transform:translate(-50%,-56px) scale(1)}}
-body.game .only-sheet,body:not(.game) .only-game,body:not(.learn) .only-learn{display:none}
+body.game .only-sheet,body.game .no-game,body:not(.game) .only-game,body:not(.learn) .only-learn{display:none}
 body.game:not(.glh) .legend .l{display:none}
 body.game .keys{height:clamp(130px,24vh,210px)}
 body.game .wk{font-size:17px;color:#7d8fae}
@@ -735,7 +736,7 @@ const LEARN_SPEEDS = [['Very slow', 'snail'], ['Slow', 'turtle'], ['Normal', 'ca
 // learnSpeed is '' when she sets her own Learn speed with the slider (kept in learnOwn).
 const learnBpm = () => S.learnSpeed in { snail: 1, turtle: 1, cat: 1 } ? SPEED_BPM(S.learnSpeed) : S.learnOwn || SPEED_BPM('turtle');
 const PRESETS = [['Very slow', 'snail'], ['Kinda slow', 'turtle'], ['Normal', 'cat']];
-const DEF = { bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, showViolin: true, hlPiano: true, gameLh: false, fingers: true, speed: 'turtle', learnSpeed: 'turtle', learnFingers: true, volPiano: 100, volViolin: 70, volMetro: 100 };
+const DEF = { bpm: 80, metro: true, countIn: true, hearPiano: true, hearViolin: true, gameViolin: false, showViolin: true, hlPiano: true, gameLh: false, fingers: true, speed: 'turtle', learnSpeed: 'turtle', learnFingers: true, volPiano: 100, volViolin: 70, volMetro: 100 };
 let S = { ...DEF };
 try { Object.assign(S, JSON.parse(localStorage.getItem('kk-settings') || '{}')); } catch (e) {}
 // One-time switch: Violin now starts on, even where an older save had it off.
@@ -916,7 +917,7 @@ function pump() {
     while (T.evI < events.length && events[T.evI].t < horizon) {
       const e = events[T.evI++];
       const sec = e.d * 60 / S.bpm, at = Math.max(ac.currentTime, timeOf(e.t));
-      if (e.p === 'violin' ? S.hearViolin : (LEARN || S.hearPiano)) (e.p === 'violin' ? violin : piano)(e.m, at, sec, e.p === 'lh' ? 0.3 : 0.42);
+      if (e.p === 'violin' ? (GAME ? S.gameViolin : S.hearViolin) : (LEARN || S.hearPiano)) (e.p === 'violin' ? violin : piano)(e.m, at, sec, e.p === 'lh' ? 0.3 : 0.42);
     }
   }
   while (T.click < horizon) {
@@ -1377,8 +1378,8 @@ function micWait() {
 // While listening, the app stays quiet (Hear piano and violin off) so it hears only her piano.
 // Switching listening off puts them back the way they were.
 function setListen(on) {
-  if (on && !S.listen) { S.hearBefore = [S.hearPiano, S.hearViolin && !S.autoViolin]; delete S.autoViolin; S.hearPiano = S.hearViolin = false; }
-  else if (!on && S.listen && S.hearBefore) { S.hearPiano = S.hearBefore[0]; S.hearViolin = S.hearBefore[1]; delete S.hearBefore; }
+  if (on && !S.listen) { S.hearBefore = [S.hearPiano, S.hearViolin && !S.autoViolin, S.gameViolin]; delete S.autoViolin; S.hearPiano = S.hearViolin = S.gameViolin = false; }
+  else if (!on && S.listen && S.hearBefore) { S.hearPiano = S.hearBefore[0]; S.hearViolin = S.hearBefore[1]; S.gameViolin = !!S.hearBefore[2]; delete S.hearBefore; }
   S.listen = on; save(); ui();
   if (on && T.mode === 'play') silence();   // switched on mid-song: hush what's already sounding
   ['listenTg', 'listenTg2'].forEach(id => $(id).setAttribute('aria-pressed', on));
@@ -2016,7 +2017,7 @@ document.querySelectorAll('.tg[data-k]').forEach(t => t.addEventListener('click'
   if (k === 'metro') freeMetro(S.metro && T.mode !== 'play');
   if (k === 'showViolin' || (k === 'fingers' && !GAME) || k === 'learnFingers') render();
   if (k === 'hlPiano') { const s = $('score').querySelector('svg'); if (s) s.classList.toggle('hl', S.hlPiano); }
-  if ((k === 'hearPiano' || k === 'hearViolin') && T.mode === 'play') silence();
+  if ((k === 'hearPiano' || k === 'hearViolin' || k === 'gameViolin') && T.mode === 'play') silence();
   if (k === 'gameLh' && GAME) { open(song.id, true); return; }
   ui();
 }));
