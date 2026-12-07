@@ -462,6 +462,10 @@ let song = null, events = [], END = 0;
 const T = { mode: 'stop', pos: 0, from: 0, aBeat: 0, aTime: 0, evI: 0, click: 0, timer: 0 };
 const now = () => T.mode === 'stop' ? T.pos : T.aBeat + (ac.currentTime - T.aTime) * S.bpm / 60;
 const timeOf = b => T.aTime + (b - T.aBeat) * 60 / S.bpm;
+// Sound reaches the speakers a little after it is scheduled, so the line and
+// lit keys wait that long too. Older Safari can't report the delay; guess 50 ms there.
+const outLag = () => !ac ? 0 : (ac.outputLatency > 0 ? ac.outputLatency : 0.05) + (ac.baseLatency || 0);
+const seen = () => T.mode === 'stop' ? T.pos : now() - outLag() * S.bpm / 60;
 
 function startClock(beat) {
   audio();
@@ -633,7 +637,7 @@ $('keys').addEventListener('pointerdown', e => {
 let lastKeys = '', lastBar = -1;
 function frame(force) {
   if (!song) return;
-  let b = now();
+  let b = seen();
   if (T.mode === 'play' && b >= END + 0.2) { T.pos = 0; stop(false); T.pos = 0; showToast(); b = 0; }
   const songB = T.mode === 'play' ? b : T.pos;
   // cursor
