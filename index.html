@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Kitten Keys</title>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -21,7 +21,7 @@
    LAYOUT: song shelf first; practice view = controls on top, sheet in the middle, piano pinned to the bottom. */
 :root{color-scheme:light;--bg:#fff;--soft:#f3f7fd;--line:#dde6f2;--ink:#14284b;--mute:#5d6f8c;--blue:#3d7be0;--blue2:#e6effc;--deep:#16336b;--peach:#ef8f6a;--peach2:#fde9e0;--ok:#2f9e6e}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,ui-rounded,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -457,6 +457,8 @@ body.game .wk{font-size:17px;color:#7d8fae}
 /* Add to Home Screen: iPhone / iPad only. iOS has no API to open the panel, so we show the steps.
    Kept in its own script so an error elsewhere can't stop the button from appearing. */
 (function () {
+  /* No zooming: touch-action:manipulation (CSS) stops double-tap zoom; this stops pinch zoom on Safari. */
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
   var ua = navigator.userAgent, d = document.getElementById.bind(document);
   var touch = navigator.maxTouchPoints > 0 || 'ontouchend' in document;
   var isPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && touch);
