@@ -606,7 +606,7 @@ body.listening:not(.learn) .khead{margin-bottom:4px}
 .res{text-align:center}
 .res .rcat{display:block;width:150px;height:112px;margin:0 auto}
 .res .crown{display:none}
-.res.gold .crown{display:inline}
+.res.top .crown{display:inline}
 .res h2{font-size:42px;margin-top:2px}
 .res .stars{display:flex;justify-content:center;gap:6px;margin:6px 0 8px}
 .res .stars svg{width:40px;height:40px;fill:#d9e2ef}
@@ -1483,7 +1483,6 @@ function beatUI(b, songB) {
   for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('on', lit && i === bi);
   $('stat').textContent = T.mode === 'play' && b < T.from ? `Ready… ${Math.ceil(T.from - b)}` : `Bar ${Math.min(song.bars, Math.max(0, Math.floor(songB / song.beats)) + 1)} of ${song.bars}`;
 }
-window.__dbg = () => ({ T, G, now, keyEl, keyDown, keyUp, S, get END() { return END; } });
 (function loop() { if (song && (T.mode !== 'stop')) (GAME ? gameFrame : frame)(); requestAnimationFrame(loop); })();
 
 /* ---------- Game: notes fall from the top; tap each key as its note lands ---------- */
@@ -1664,7 +1663,7 @@ function gameFinish() {
   $('resSay').textContent = SAY[r];
   $('resStats').innerHTML = [['Perfect', H.perfect], ['Good', H.good], ['OK', H.ok], ['Missed', H.miss]].map(([a, v]) => `<div><dt>${a}</dt><dd>${v}</dd></div>`).join('') +
     (longs ? `<div class="held"><dt>Long notes held</dt><dd>${H.held} of ${longs}</dd></div>` : '');
-  $('result').classList.toggle('gold', r === 3);   // not "top": that's the top bar's class, hidden in the game
+  $('result').classList.toggle('top', r === 3);
   openDlg('result');
   ui();
 }
