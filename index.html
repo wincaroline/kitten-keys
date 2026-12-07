@@ -466,6 +466,7 @@ body.learn .wk{font-size:17px;color:#7d8fae}
 #score .hl .lh.on path,#score .hl .lh.on rect{fill:#c4532a!important;stroke:#c4532a!important}
 #score .band{fill:var(--blue2);opacity:0}
 #score .hl .band{opacity:.45}
+#score .rest path,#score .rest rect,#score .hl .rest.rest path,#score .hl .rest.rest rect{fill:#a9b3c4!important;stroke:#a9b3c4!important}   /* Learn: the hand the kitten plays */
 #cursor{position:absolute;left:0;top:0;width:3px;background:var(--blue);border-radius:2px;pointer-events:none;will-change:transform;opacity:.9}
 #cursor svg{position:absolute;top:-17px;left:-11px}
 .msg{padding:40px;text-align:center;color:var(--mute)}
@@ -896,7 +897,8 @@ function render() {
   svg.setAttribute('viewBox', `0 0 ${LW} ${rows * Hs + 10}`);
   svg.removeAttribute('width'); svg.removeAttribute('height'); svg.style.width = '100%'; svg.style.height = 'auto';
   const lyr = song.lyrics.split('|').flatMap(b => b.split(' '));
-  const fing = showFingers() ? fingersOf(song) : null, lfing = showFingers() && !(LEARN && LEARN.track !== 'both') ? fingersOf(song, 'lh') : null;
+  const plays = h => !LEARN || (LEARN.st ? LEARN.hands.includes(h) : h === 'rh' || LEARN.track === 'both');   // Learn: only the hand(s) she plays in this step
+  const fing = showFingers() && plays('rh') ? fingersOf(song) : null, lfing = showFingers() && plays('lh') ? fingersOf(song, 'lh') : null;
   notesEl = []; systems = [];
   const x0 = 58;
   for (let s = 0; s < rows; s++) {
@@ -1578,8 +1580,13 @@ function unlocked(id, track, i) {
 }
 function markDone() {
   const L = LEARN, p = LP[song.id] || (LP[song.id] = {}), d = p[L.stop.key] || (p[L.stop.key] = []);
-  d[L.j] = 1; saveLP();
+  const skipped = L.stop.steps.slice(0, L.j).filter((_, j) => !d[j]).map(x => x.label);
+  for (let j = 0; j <= L.j; j++) d[j] = 1;
+  saveLP();
+  return skipped;
 }
+// She jumped ahead and did a later step: the earlier ones count too. Tell her.
+const skipNote = sk => !sk || !sk.length ? '' : ` <br>You skipped ahead, so I ticked off ${sk.map(x => '<b>' + x + '</b>').join(sk.length > 2 ? ', ' : ' and ').replace(/, (?=[^,]*$)/, ' and ')} for you too!`;
 function words(s, a, b) {
   const lyr = s.lyrics.split('|').flatMap(x => x.split(' ')), w = [];
   s.rh.forEach((n, i) => { if (n[0] >= a - 1e-6 && n[0] < b - 1e-6 && lyr[i]) w.push(lyr[i]); });
@@ -1655,7 +1662,7 @@ function learnStep(j) {
   END = st.b; T.pos = st.k === 'wait' ? L.notes[0].t : st.a; lastBar = -1;
   S.bpm = st.k === 'listen' ? Math.min(song.bpm, 84) : S.learnBpm;   // she picks the playing speed in Settings
   const r = [Math.floor(st.a / bt + 1e-6), Math.ceil(st.b / bt - 1e-6)];
-  if (!RANGE || RANGE[0] !== r[0] || RANGE[1] !== r[1]) { RANGE = r; render(); } else learnPaint();
+  if (!RANGE || RANGE[0] !== r[0] || RANGE[1] !== r[1] || L.drawn !== L.hands.join()) { RANGE = r; L.drawn = L.hands.join(); render(); } else learnPaint();
   $('sheetWrap').scrollTo({ top: 0 });
   ui();
 }
@@ -1670,6 +1677,7 @@ function learnPaint() {
   const L = LEARN; if (!L || !L.st) return;
   notesEl.forEach(n => {
     n.el.classList.toggle('out', n.t < L.st.a - 1e-6 || n.t >= L.st.b - 1e-6);
+    n.el.classList.toggle('rest', !L.hands.includes(n.part));   // the kitten's hand: no colour, no finger numbers
     n.el.classList.toggle('ok', L.notes.some(x => x.hit && x.p === n.part && Math.abs(x.t - n.t) < 1e-6));
   });
 }
@@ -1736,9 +1744,9 @@ function learnTap(m, k, ago = 0) {
     const nx = L.notes.find(x => !x.hit);
     if (nx) T.pos = nx.t;
     else {
-      L.wDone = true; markDone();
-      L.msg = L.miss ? '<b>You found every note!</b> Play it again, or go on when you’re ready.'
-        : '<b>Every note right first time!</b> Purr-fect!';
+      L.wDone = true; const sk = markDone();
+      L.msg = (L.miss ? '<b>You found every note!</b> Play it again, or go on when you’re ready.'
+        : '<b>Every note right first time!</b> Purr-fect!') + skipNote(sk);
       stepFinished();
     }
     learnPaint(); ui();
@@ -1762,10 +1770,10 @@ function learnEnded() {
   else {
     const n = L.notes.length, h = L.notes.filter(x => x.hit).length, r = h / n;
     const stars = r >= 0.95 ? 3 : r >= 0.8 ? 2 : r >= 0.6 ? 1 : 0;
-    if (stars) markDone();
+    const sk = stars ? markDone() : null;
     const back = L.stop.steps.find(x => x.k === 'wait');
     L.msg = `<span class="st">${'★'.repeat(stars)}<s>${'★'.repeat(3 - stars)}</s></span> You played <b>${h} of ${n}</b> notes on the beat. `
-      + (stars === 3 ? 'Purr-fect!' : stars ? 'Well done!' : `Almost! Try again${back ? `, or practice with <b>${back.label}</b>` : ''}.`);
+      + (stars === 3 ? 'Purr-fect!' : stars ? 'Well done!' : `Almost! Try again${back ? `, or practice with <b>${back.label}</b>` : ''}.`) + skipNote(sk);
   }
   ui(); stepFinished();
 }
