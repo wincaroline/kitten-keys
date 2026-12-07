@@ -1970,21 +1970,26 @@ function learnEnded() {
 function stepFinished() {
   const L = LEARN, hands = L.track === 'both' ? ' with both hands' : '';
   if (!stopDone(song.id, L.stop)) return;
-  if (L.stop.whole) showToast('Purr-fect!', `You learned all of ${song.title}${hands}!`);
-  else if (L.j === L.stop.steps.length - 1 || L.justDone) {
-    // Part done: stays up until she picks Next part or Stay here.
-    showToast('Part done!', `You learned ${L.stop.name}${hands}.`, true);
+  let to, label;
+  if (L.stop.whole) {
+    // Whole song: after the right hand, on to Both hands if it's open; otherwise back to the trail.
+    to = L.track === 'rh' && bothOpen(song.id) ? lessonHash(song.id, 'both') : lessonHash(song.id, L.track);
+    label = L.track === 'rh' && bothOpen(song.id) ? 'Next: Both hands' : 'Back to the trail';
+    showToast('Purr-fect!', `You learned all of ${song.title}${hands}!`, true);
+  } else if (L.j === L.stop.steps.length - 1 || L.justDone) {
     const nx = L.stops[L.i + 1];
-    $('toastNext').textContent = nx && nx.whole ? 'Next: Whole song' : 'Next part';
-    $('toastNext').focus({ preventScroll: true });
-  }
+    to = lessonHash(song.id, L.track, L.i + 1);
+    label = nx && nx.whole ? 'Next: Whole song' : 'Next part';
+    showToast('Part done!', `You learned ${L.stop.name}${hands}.`, true);
+  } else return;
+  // Stays up until she picks the next thing or Stay here.
+  toastTo = to; $('toastNext').textContent = label;
+  $('toastNext').focus({ preventScroll: true });
 }
+let toastTo = '';
 const hideToast = () => { clearTimeout(showT); $('toast').classList.remove('show', 'stay'); $('toastActs').hidden = true; };
 $('toastStay').addEventListener('click', hideToast);
-$('toastNext').addEventListener('click', () => {
-  const L = LEARN; hideToast(); if (!L) return;
-  location.hash = lessonHash(song.id, L.track, L.i + 1);
-});
+$('toastNext').addEventListener('click', () => { hideToast(); if (toastTo) location.hash = toastTo; });
 
 /* ---------- Controls ---------- */
 function ui() {
