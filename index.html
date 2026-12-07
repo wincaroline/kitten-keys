@@ -130,9 +130,14 @@ body.can-add .addhome{display:inline-flex}
 </main>
 
 <style>
-#pick{display:none;max-width:1080px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px) 48px}
-body.in-pick #home{display:none}
-body.in-pick #pick{display:block}
+#pick{display:none;position:fixed;inset:0;z-index:20;background:rgba(22,51,107,.35);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(16px,env(safe-area-inset-top)) max(3vw,12px) max(16px,env(safe-area-inset-bottom))}
+body.in-pick{overflow:hidden}
+body.in-pick #pick{display:flex}
+.pickbox{position:relative;margin:auto;width:100%;max-width:960px;background:#fff;border-radius:28px;padding:clamp(20px,3.5vw,34px);box-shadow:0 24px 60px -20px rgba(22,51,107,.55);animation:pop .22s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}}
+.pickbox .x{position:absolute;top:14px;right:14px}
+.pickbox .pick-h{margin:0 52px 22px 0}
+.pickbox .pick-h h2{font-size:clamp(26px,3.6vw,36px);font-weight:800;color:var(--deep)}
 .pick-h{margin:26px 0 26px}
 .pick-h h1{font-size:clamp(30px,4.5vw,46px);font-weight:800;color:var(--deep)}
 .pick-h p{color:var(--mute);margin:8px 0 0;font-size:17px}
@@ -149,13 +154,12 @@ body.in-pick #pick{display:block}
 .mode:disabled .art{opacity:.6;filter:saturate(.5)}
 .mode .tag.best{background:#fff4d6;color:#8a5a00}
 </style>
-<main id="pick" aria-label="Choose how to play">
-  <div class="homebar">
-    <button class="back" id="pickBack" type="button"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3 5 9l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Songs</button>
-  </div>
+<div id="pick">
+ <div class="pickbox" role="dialog" aria-modal="true" aria-labelledby="pickH">
+  <button class="ic x" id="pickBack" type="button" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   <section class="pick-h">
-    <h1 id="pickTitle">Song</h1>
-    <p>How do you want to play today?</p>
+    <h2 id="pickH">How do you want to play today?</h2>
+    <p id="pickTitle">Song</p>
   </section>
   <div class="modes" id="modes">
     <button class="mode" type="button" data-mode="learn" style="--c:#fde9e0">
@@ -225,7 +229,8 @@ body.in-pick #pick{display:block}
       <span class="txt"><h2>Just Play</h2><p>Read the sheet music and play along with the moving line.</p></span>
     </button>
   </div>
-</main>
+ </div>
+</div>
 
 <style>
 #trail{display:none;max-width:1080px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px) 48px}
@@ -681,6 +686,8 @@ $('modes').addEventListener('click', e => {
   location.hash = pickId + '/' + c.dataset.mode;
 });
 $('pickBack').addEventListener('click', () => { location.hash = ''; });
+// Tapping the dimmed area around the box closes it too.
+$('pick').addEventListener('click', e => { if (e.target === $('pick')) location.hash = ''; });
 
 /* ---------- Audio ---------- */
 let ac, master, pianoBus, violinBus;
@@ -1448,7 +1455,7 @@ function gameFinish() {
 }
 function closeResult() { const d = $('result'); if (d.open) { if (d.close) d.close(); else d.removeAttribute('open'); } }
 $('resAgain').addEventListener('click', () => { closeResult(); gameReset(); ui(); play(); });
-$('resDone').addEventListener('click', () => { closeResult(); location.hash = song ? song.id : ''; });
+$('resDone').addEventListener('click', () => { closeResult(); location.hash = ''; });
 
 /* ---------- Learn: one small part at a time ----------
    The song is cut into parts of about 4 bars, and learned the way a piano teacher would teach it:
@@ -1556,7 +1563,7 @@ $('trailTabs').addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if (!b || b.disabled || !pickId) return;
   location.hash = lessonHash(pickId, b.dataset.t);
 });
-$('trailBack').addEventListener('click', () => { location.hash = pickId || ''; });
+$('trailBack').addEventListener('click', () => { location.hash = ''; });
 
 function openLesson(s, track, i) {
   const stops = stopsFor(s, track);
@@ -1764,6 +1771,7 @@ $('setClose').addEventListener('click', () => setOpen(false));
 $('setScrim').addEventListener('click', () => setOpen(false));
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && document.body.classList.contains('set-open')) { setOpen(false); return; }
+  if (e.key === 'Escape' && document.body.classList.contains('in-pick')) { location.hash = ''; return; }
   if (!song || $('result').open || e.target.closest("input, .setp")) return;
   if (e.code === 'Space') { e.preventDefault(); $(LEARN ? 'lessonGo' : 'playBtn').click(); }
 });
@@ -1798,7 +1806,7 @@ function route() {
   lt.hidden = !nd;
   lt.textContent = nb === n ? 'All learned with both hands!' : nb ? `Both hands: ${nb} of ${n} parts` : nd === n ? 'Right hand learned!' : `${nd} of ${n} parts learned`;
   document.body.classList.add('in-pick'); document.title = s.title + ' · Kitten Keys';
-  scrollTo(0, 0);
+  $('pick').scrollTop = 0;
 }
 function open(id, game) {
   const s = SONGS.find(x => x.id === id);
@@ -1818,7 +1826,7 @@ function open(id, game) {
   } else if (LEARN) fitKeys(LEARN.keys);
   else { fitKeys(songKeys(s, ['rh', 'lh'])); render(); ui(); }
 }
-$('back').addEventListener('click', () => { location.hash = !song ? '' : LEARN ? lessonHash(song.id, LEARN.track) : song.id; });
+$('back').addEventListener('click', () => { location.hash = song && LEARN ? lessonHash(song.id, LEARN.track) : ''; });
 addEventListener('hashchange', route);
 let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => song && !GAME && render(), 120); }).observe($('sheetWrap'));
 new ResizeObserver(() => { if (song && GAME) { sizeLane(); gameDraw(); } }).observe($('laneWrap'));
