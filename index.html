@@ -507,6 +507,9 @@ body.learn .wk{font-size:17px;color:#7d8fae}
 .toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);background:#fff;border:2px solid var(--blue);border-radius:22px;padding:22px 30px;text-align:center;box-shadow:0 20px 50px -20px rgba(22,51,107,.55);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:5}
 .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .toast b{display:block;font-size:30px;color:var(--deep);font-weight:800}
+.toast.show.stay{pointer-events:auto}
+.toast .acts{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.toast .acts[hidden]{display:none}
 </style>
   <div class="sheetWrap" id="sheetWrap">
     <div class="paper" id="paper" title="Tap a bar to start from there">
@@ -681,7 +684,8 @@ body.listening:not(.learn):not(.game) .khead{margin-bottom:4px}
   dlg.addEventListener('click', function (e) { if (e.target === dlg && dlg.close) dlg.close(); });
 })();
 </script>
-<div class="toast" id="toast" role="status"><b id="toastT">Purr-fect!</b><span id="toastTx">You played the whole song.</span></div>
+<div class="toast" id="toast" role="status"><b id="toastT">Purr-fect!</b><span id="toastTx">You played the whole song.</span>
+  <div class="acts" id="toastActs" hidden><button class="big sec" id="toastStay" type="button">Stay here</button><button class="big" id="toastNext" type="button">Next part</button></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.3/build/cjs/vexflow.js"></script>
 <script>
@@ -1737,7 +1741,9 @@ const bothOpen = id => stopDone(id, stopsFor(SONGS.find(x => x.id === id), 'rh')
 function markDone() {
   const L = LEARN, p = LP[song.id] || (LP[song.id] = {}), d = p[L.stop.key] || (p[L.stop.key] = []);
   const skipped = L.stop.steps.slice(0, L.j).filter((_, j) => !d[j]).map(x => x.label);
+  const was = stopDone(song.id, L.stop);
   for (let j = 0; j <= L.j; j++) d[j] = 1;
+  L.justDone = !was && stopDone(song.id, L.stop);   // this step finished the part
   saveLP();
   return skipped;
 }
@@ -1804,7 +1810,7 @@ function openLesson(s, track, i) {
 }
 function learnStep(j) {
   const L = LEARN, st = L.stop.steps[j], bt = song.beats;
-  stop(false);
+  stop(false); hideToast();
   L.j = j; L.st = st; L.msg = ''; L.wDone = false; L.miss = 0;
   L.hands = st.h === 'both' ? ['rh', 'lh'] : [st.h];
   const inside = n => n[0] >= st.a - 1e-6 && n[0] < st.b - 1e-6;
@@ -1918,6 +1924,7 @@ function flash(k, c) { if (!k) return; k.classList.remove(c); void k.offsetWidth
 function learnTap(m, k, ago = 0) {
   const L = LEARN; if (!L || !L.st) return;
   if (L.st.k === 'wait') {
+    L.justDone = false;
     const group = waitGroup(); if (!group || !group.length) return;
     const n = group.find(x => x.m === m);
     if (!n) { L.miss++; flash(k, 'bad'); group.forEach(x => flash(keyEl(x.m), 'nudge')); return; }
@@ -1947,23 +1954,36 @@ function learnTap(m, k, ago = 0) {
 }
 // Playback reached the end of the step.
 function learnEnded() {
-  const L = LEARN, st = L.st;
+  const L = LEARN, st = L.st; let ok = true; L.justDone = false;
   if (st.k === 'listen') { markDone(); L.msg = '<b>Nice listening!</b> Now you try.'; }
   else {
     const n = L.notes.length, h = L.notes.filter(x => x.hit).length, r = h / n;
     const pass = r > 0.1, sk = pass ? markDone() : null;   // any real try moves her on
+    ok = pass;
     const back = L.stop.steps.find(x => x.k === 'wait');
     L.msg = `You played <b>${h} of ${n}</b> notes on the beat. `
       + (r >= 0.9 ? 'Purr-fect!' : pass ? 'Well done!' : `Almost! Try again${back ? `, or practice with <b>${back.label}</b>` : ''}.`) + skipNote(sk);
   }
-  ui(); stepFinished();
+  ui(); if (ok) stepFinished();   // a missed try on a part she already finished doesn't cheer again
 }
 function stepFinished() {
   const L = LEARN, hands = L.track === 'both' ? ' with both hands' : '';
   if (!stopDone(song.id, L.stop)) return;
   if (L.stop.whole) showToast('Purr-fect!', `You learned all of ${song.title}${hands}!`);
-  else if (L.j === L.stop.steps.length - 1) showToast('Part done!', `You learned ${L.stop.name}${hands}.`);
+  else if (L.j === L.stop.steps.length - 1 || L.justDone) {
+    // Part done: stays up until she picks Next part or Stay here.
+    showToast('Part done!', `You learned ${L.stop.name}${hands}.`, true);
+    const nx = L.stops[L.i + 1];
+    $('toastNext').textContent = nx && nx.whole ? 'Next: Whole song' : 'Next part';
+    $('toastNext').focus({ preventScroll: true });
+  }
 }
+const hideToast = () => { clearTimeout(showT); $('toast').classList.remove('show', 'stay'); $('toastActs').hidden = true; };
+$('toastStay').addEventListener('click', hideToast);
+$('toastNext').addEventListener('click', () => {
+  const L = LEARN; hideToast(); if (!L) return;
+  location.hash = lessonHash(song.id, L.track, L.i + 1);
+});
 
 /* ---------- Controls ---------- */
 function ui() {
@@ -2036,7 +2056,13 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); $(LEARN ? 'lessonGo' : 'playBtn').click(); }
 });
 let showT;
-function showToast(title, text) { $('toastT').textContent = title || 'Purr-fect!'; $('toastTx').textContent = text || `You played all of ${song.title}.`; $('toast').classList.add('show'); clearTimeout(showT); showT = setTimeout(() => $('toast').classList.remove('show'), 2600); }
+// stay: keep it up with its buttons until she taps one; otherwise it fades by itself.
+function showToast(title, text, stay) {
+  $('toastT').textContent = title || 'Purr-fect!'; $('toastTx').textContent = text || `You played all of ${song.title}.`;
+  clearTimeout(showT); $('toastActs').hidden = !stay;
+  $('toast').classList.add('show'); $('toast').classList.toggle('stay', !!stay);
+  if (!stay) showT = setTimeout(hideToast, 2600);
+}
 
 /* ---------- Routing ---------- */
 /* #song-id = choose a mode · #song-id/play = Just Play (sheet music) · #song-id/game = falling-notes game
@@ -2045,7 +2071,7 @@ function showToast(title, text) { $('toastT').textContent = title || 'Purr-fect!
 function route() {
   const [id, mode, part] = location.hash.slice(1).split('/');
   const s = SONGS.find(x => x.id === id);
-  stop(false); freeMetro(false); setOpen(false); closeResult();
+  stop(false); freeMetro(false); setOpen(false); closeResult(); hideToast();
   document.body.classList.remove('in-song', 'in-pick', 'in-trail', 'game', 'learn', 'lboth');
   if (LEARN) { S.bpm = userBpm; violinBack(); }
   song = null; GAME = false; pickId = null; LEARN = null; RANGE = null;
