@@ -704,7 +704,7 @@ function audio() {
     master.connect(comp); comp.connect(ac.destination);
     pianoBus = ac.createGain(); pianoBus.gain.value = vol('volPiano'); pianoBus.connect(master);
     violinBus = ac.createGain(); violinBus.gain.value = vol('volViolin'); violinBus.connect(master);
-    metroBus = ac.createGain(); metroBus.gain.value = vol('volMetro'); metroBus.connect(master);   // metronome and count-in clicks
+    metroBus = ac.createGain(); metroBus.gain.value = vol('volMetro'); metroBus.connect(master);   // metronome clicks (the count-in stays at full volume)
   }
   if (ac.state !== 'running') ac.resume();
   return ac;
@@ -777,13 +777,13 @@ function violin(m, t, dur, vel = 0.11) {
   g.connect(violinBus);
   track(g, [...oscs, lfo], t, end + 0.5); selfNote(m, end + 0.5);
 }
-function click(t, accent) {
+function click(t, accent, full) {   // full: count-in clicks skip the metronome volume, so she always hears them
   const o = ac.createOscillator(), g = ac.createGain();
   o.frequency.value = accent ? 1700 : 1150;
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(accent ? 0.5 : 0.3, t + 0.002);
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-  o.connect(g); g.connect(metroBus); o.start(t); o.stop(t + 0.06);
+  o.connect(g); g.connect(full ? master : metroBus); o.start(t); o.stop(t + 0.06);
 }
 function silence() {
   if (!ac) return;
@@ -842,7 +842,7 @@ function pump() {
     const b = T.click++;
     if (T.mode === 'play' && b >= END) break;
     const counting = T.mode === 'play' && b < T.from;
-    if (S.metro || counting) click(Math.max(ac.currentTime, timeOf(b)), ((b % song.beats) + song.beats) % song.beats === 0);
+    if (S.metro || counting) click(Math.max(ac.currentTime, timeOf(b)), ((b % song.beats) + song.beats) % song.beats === 0, counting);
   }
 }
 function setBpm(v) {
