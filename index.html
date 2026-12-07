@@ -161,6 +161,10 @@ body.in-pick #pick{display:flex}
 .mode .tag .st svg{fill:#d9e2ef}
 .mode .tag .st svg.on{fill:#ffb347}
 .clearsaves{display:block;margin:18px auto 0;background:none;border:0;padding:8px 12px;color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.clearask{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:18px 0 0;color:var(--deep);font-size:15px;font-weight:700}
+.mode .tag[hidden],.clearsaves[hidden],.clearask[hidden]{display:none}
+.clearask button{border:1.5px solid var(--line);background:#fff;border-radius:99px;min-height:40px;padding:0 18px;font-weight:800;font-size:15px;color:var(--deep)}
+.clearask button.yes{background:#d9534f;border-color:#d9534f;color:#fff}
 </style>
 <div id="pick">
  <div class="pickbox" role="dialog" aria-modal="true" aria-labelledby="pickH">
@@ -238,6 +242,7 @@ body.in-pick #pick{display:flex}
     </button>
   </div>
   <button class="clearsaves" id="clearSaves" type="button" hidden>Clear all saves</button>
+  <div class="clearask" id="clearAsk" hidden><span>Erase all progress for this song?</span><button class="yes" id="clearYes" type="button">Yes, clear</button><button id="clearNo" type="button">Keep</button></div>
  </div>
 </div>
 
@@ -2071,7 +2076,7 @@ function route() {
   lt.hidden = !nd; lt.classList.toggle('won', nb === n);
   lt.innerHTML = nb === n ? CHK + 'All learned with both hands!' : nb ? `Both hands: ${nb} of ${n} parts` : nd === n ? 'Right hand learned!' : `${nd} of ${n} parts learned`;
   const pt = $('playTag'); pt.hidden = !PLAYED[s.id]; pt.classList.add('won'); pt.innerHTML = CHK + 'Played all the way through!';
-  $('clearSaves').hidden = best == null && !PLAYED[s.id] && !LP[s.id];
+  $('clearSaves').hidden = best == null && !PLAYED[s.id] && !LP[s.id]; $('clearAsk').hidden = true;
   document.body.classList.add('in-pick'); document.title = s.title + ' · Kitten Keys';
   $('pick').scrollTop = 0;
 }
@@ -2095,13 +2100,25 @@ function open(id, game) {
   else { fitKeys(songKeys(s, ['rh', 'lh'])); render(); ui(); }
 }
 // Clear all saves: forget this song's Learn parts, Game best and Just Play tick (a grown-up's button, so it asks first).
-$('clearSaves').addEventListener('click', () => {
-  const s = SONGS.find(x => x.id === pickId);
-  if (!s || !confirm('Clear all saves for ' + s.title + '? Learn, Game and Just Play progress for this song will be erased.')) return;
-  delete LP[s.id]; delete BEST[s.id]; delete PLAYED[s.id];
+// Asked in the page, not with confirm(): home-screen apps and some browsers skip pop-ups.
+$('clearSaves').addEventListener('click', () => { $('clearSaves').hidden = true; $('clearAsk').hidden = false; $('clearNo').focus(); });
+$('clearNo').addEventListener('click', () => { $('clearAsk').hidden = true; $('clearSaves').hidden = false; $('clearSaves').focus(); });
+$('clearYes').addEventListener('click', () => {
+  const id = pickId; if (!id) return;
+  delete LP[id]; delete BEST[id]; delete PLAYED[id];
   saveLP();
   try { localStorage.setItem('kk-best', JSON.stringify(BEST)); localStorage.setItem('kk-played', JSON.stringify(PLAYED)); } catch (e) {}
   route();
+});
+// Another open tab of the game changed the saves: use them, so this tab doesn't write old scores back.
+addEventListener('storage', e => {
+  try {
+    if (e.key === 'kk-best') BEST = JSON.parse(e.newValue || '{}');
+    else if (e.key === 'kk-played') PLAYED = JSON.parse(e.newValue || '{}');
+    else if (e.key === 'kk-learn') LP = JSON.parse(e.newValue || '{}');
+    else return;
+  } catch (err) { return; }
+  if (pickId && document.body.classList.contains('in-pick')) route();
 });
 $('back').addEventListener('click', () => { location.hash = song && LEARN ? lessonHash(song.id, LEARN.track) : ''; });
 addEventListener('hashchange', route);
