@@ -42,6 +42,7 @@ h1,h2{line-height:1.08;text-wrap:balance;margin:0}
 .hbtn:hover{border-color:var(--blue)}
 .homebar .tg.listen{color:var(--deep);gap:7px}
 .tg.listen svg{width:18px;height:18px;flex:none;color:var(--blue)}
+.setp .micmsg{margin:0}
 .micmsg{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--peach2);color:#9a4527;font-weight:700;font-size:15px}
 .micmsg.ok{background:#e1f4ea;color:#1f7a52}
 .addhome{display:none}
@@ -352,6 +353,11 @@ body.set-open .setp{transform:none;visibility:visible;transition:transform .45s 
   <div class="scrim" id="setScrim"></div>
   <aside class="setp" id="setPanel" aria-label="Settings">
     <header><h2>Settings</h2><button class="ic" id="setClose" aria-label="Close settings"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></header>
+    <section>
+      <span class="grp">Real piano</span>
+      <button class="tg listen" id="listenTg2" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Listen to my piano</button>
+      <p class="micmsg" id="micMsg2" role="status" hidden></p>
+    </section>
     <section class="no-learn">
       <span class="grp">Speed</span>
       <div class="tempo" role="group" aria-label="Metronome speed">
@@ -1042,8 +1048,8 @@ function heard(m, ago) {
   const held = noteIn(use, k, ago);
   if (held) MIC.held = held;
 }
-const FLUX = 0.35;   // how big a jump in new sound counts as a key strike
-const MIC = { hitT: 0, spec: null, prev: null, stream: null, src: null, an: null, sink: null, buf: null, y: null, d: null, timer: 0, floor: 0.004, lows: [], arm: 0, skip: false, cand: null, candN: 0, last: null, held: null, showT: 0 };
+const FLUX = 0.3;    // how big a jump in new sound counts as a key strike
+const MIC = { hitT: 0, spec: null, prev: null, prev2: null, stream: null, src: null, an: null, sink: null, buf: null, y: null, d: null, timer: 0, floor: 0.004, lows: [], arm: 0, skip: false, cand: null, candN: 0, last: null, held: null, showT: 0 };
 // A new note means she let go of the last one (a real piano can't tell us when a key goes up).
 function micLet() { if (MIC.held && MIC.held.h === 'holding') MIC.held.h = 'let'; MIC.held = null; }
 function micShow(m, good) {
@@ -1080,18 +1086,24 @@ function micTick() {
   const rms = Math.sqrt(s / N), t = performance.now();
   MIC.floor = rms < MIC.floor ? MIC.floor * 0.8 + rms * 0.2 : Math.min(0.03, MIC.floor * 1.001);   // the room's background noise
   const gate = Math.max(0.006, MIC.floor * 3), quiet = MIC.lows.length ? Math.min.apply(null, MIC.lows) : 0;
+  const recent = MIC.lows.length ? Math.min.apply(null, MIC.lows.slice(-2)) : 0;   // the last two looks
   MIC.lows.push(rms); if (MIC.lows.length > 5) MIC.lows.shift();
   // Spectral flux: how much new sound appeared since last time. A key strike shows up here even
   // when the same note is still ringing and the iPad evens out the volume.
   const spec = MIC.spec; an.getFloatFrequencyData(spec);
-  const prev = MIC.prev, kMax = Math.min(spec.length, Math.round(5000 / (ac.sampleRate / an.fftSize)));
+  const prev = MIC.prev, prev2 = MIC.prev2, kMax = Math.min(spec.length, Math.round(5000 / (ac.sampleRate / an.fftSize)));
   let flux = 0, tot = 0;
-  for (let k = 2; k < kMax; k++) { const v = Math.pow(10, spec[k] / 20) || 0, p = prev[k]; if (v > p) flux += v - p; tot += p; prev[k] = v; }
+  // Compared with the quieter of the last two looks, so a strike that lands between two looks still counts in full.
+  for (let k = 2; k < kMax; k++) { const v = Math.pow(10, spec[k] / 20) || 0, p = Math.min(prev[k], prev2[k]); if (v > p) flux += v - p; tot += p; prev2[k] = prev[k]; prev[k] = v; }
   const rel = tot > 0 ? flux / tot : 0;
   if (window.__micLog) window.__micLog.push([Math.round(t), +rms.toFixed(4), +rel.toFixed(3)]);
   $('micChip').classList.toggle('loud', rms > gate);
   if (rms < gate) { if (rms < gate * 0.6) MIC.last = null; MIC.arm = 0; return; }
-  if (!MIC.arm && t - MIC.hitT > 90 && (rms > quiet * 1.3 || rel > FLUX)) { MIC.arm = t; MIC.hitT = t; MIC.cand = null; MIC.candN = 0; return; }   // a key was struck; its pitch settles next time
+  // A strike can't follow another within 150 ms, and "quiet" starts again after each strike,
+  // so one note rising out of silence isn't counted twice.
+  // A strike is a jump in loudness, or new sound appearing while it gets at least a little louder
+  // (a long note fading in a noisy room can look like new sound, but it never gets louder).
+  if (!MIC.arm && t - MIC.hitT > 150 && (rms > quiet * 1.3 || (rel > FLUX && rms > recent * 1.04))) { MIC.arm = t; MIC.hitT = t; MIC.lows = [rms]; MIC.cand = null; MIC.candN = 0; return; }   // a key was struck; its pitch settles next time
   if (MIC.arm && t - MIC.arm > 300) MIC.arm = 0;
   const m = pitchOf(x, ac.sampleRate); if (m == null) return;
   if (m === MIC.cand) MIC.candN++; else { MIC.cand = m; MIC.candN = 1; }
@@ -1106,7 +1118,9 @@ function micStart() {
   const md = navigator.mediaDevices;
   if (!md || !md.getUserMedia) { micFail(); return; }
   audio(); MIC.asking = true;
-  md.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } }).then(stream => {
+  // No echo cancellation: on iPad it also evens out the volume, which hides a key played again.
+  // The app is quiet while listening anyway (and ignores notes it plays itself).
+  md.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(stream => {
     MIC.asking = false;
     if (!S.listen) { stream.getTracks().forEach(tr => tr.stop()); return; }   // switched off while asking
     MIC.stream = stream;
@@ -1114,7 +1128,7 @@ function micStart() {
     MIC.an = ac.createAnalyser(); MIC.an.fftSize = 2048;
     MIC.an.smoothingTimeConstant = 0;
     MIC.buf = new Float32Array(MIC.an.fftSize); MIC.y = null;
-    MIC.spec = new Float32Array(MIC.an.frequencyBinCount); MIC.prev = new Float32Array(MIC.an.frequencyBinCount);
+    MIC.spec = new Float32Array(MIC.an.frequencyBinCount); MIC.prev = new Float32Array(MIC.an.frequencyBinCount); MIC.prev2 = new Float32Array(MIC.an.frequencyBinCount);
     // Safari only runs nodes that lead to the speakers: connect through a silent gain.
     MIC.sink = ac.createGain(); MIC.sink.gain.value = 0;
     MIC.src.connect(MIC.an); MIC.an.connect(MIC.sink); MIC.sink.connect(ac.destination);
@@ -1136,8 +1150,9 @@ function micFail() {
   micNote('Kitten Keys can’t use the microphone. Allow it for Safari in the iPad’s Settings, then try again.');
 }
 function micNote(text, ok) {
-  const p = $('micMsg'); p.textContent = text || ''; p.hidden = !text; p.classList.toggle('ok', !!ok);
-  clearTimeout(micNote.t); if (ok) micNote.t = setTimeout(() => { p.hidden = true; }, 5000);
+  const ps = [$('micMsg'), $('micMsg2')];
+  ps.forEach(p => { p.textContent = text || ''; p.hidden = !text; p.classList.toggle('ok', !!ok); });
+  clearTimeout(micNote.t); if (ok) micNote.t = setTimeout(() => ps.forEach(p => { p.hidden = true; }), 5000);
 }
 // Sound can only start after a tap: if listening was left on, start at her first tap.
 function micWait() {
@@ -1150,12 +1165,15 @@ function setListen(on) {
   if (on && !S.listen) { S.hearBefore = [S.hearPiano, S.hearViolin]; S.hearPiano = S.hearViolin = false; }
   else if (!on && S.listen && S.hearBefore) { S.hearPiano = S.hearBefore[0]; S.hearViolin = S.hearBefore[1]; delete S.hearBefore; }
   S.listen = on; save(); ui();
-  $('listenTg').setAttribute('aria-pressed', on);
+  if (on && T.mode === 'play') silence();   // switched on mid-song: hush what's already sounding
+  ['listenTg', 'listenTg2'].forEach(id => $(id).setAttribute('aria-pressed', on));
   document.body.classList.toggle('listening', on);
   if (on) micStart(); else { micStop(); micNote(''); }
 }
-$('listenTg').addEventListener('click', () => setListen(!S.listen));
-$('listenTg').setAttribute('aria-pressed', !!S.listen);
+['listenTg', 'listenTg2'].forEach(id => {
+  $(id).addEventListener('click', () => setListen(!S.listen));
+  $(id).setAttribute('aria-pressed', !!S.listen);
+});
 document.body.classList.toggle('listening', !!S.listen);
 if (S.listen) micWait();
 
