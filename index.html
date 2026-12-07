@@ -606,7 +606,7 @@ body.listening:not(.learn) .khead{margin-bottom:4px}
 .res{text-align:center}
 .res .rcat{display:block;width:150px;height:112px;margin:0 auto}
 .res .crown{display:none}
-.res.top .crown{display:inline}
+.res.gold .crown{display:inline}
 .res h2{font-size:42px;margin-top:2px}
 .res .stars{display:flex;justify-content:center;gap:6px;margin:6px 0 8px}
 .res .stars svg{width:40px;height:40px;fill:#d9e2ef}
@@ -1663,7 +1663,7 @@ function gameFinish() {
   $('resSay').textContent = SAY[r];
   $('resStats').innerHTML = [['Perfect', H.perfect], ['Good', H.good], ['OK', H.ok], ['Missed', H.miss]].map(([a, v]) => `<div><dt>${a}</dt><dd>${v}</dd></div>`).join('') +
     (longs ? `<div class="held"><dt>Long notes held</dt><dd>${H.held} of ${longs}</dd></div>` : '');
-  $('result').classList.toggle('top', r === 3);
+  $('result').classList.toggle('gold', r === 3);   // not "top": that's the top bar's class, hidden in the game
   openDlg('result');
   ui();
 }
@@ -2090,6 +2090,7 @@ function route() {
   if (LEARN) { S.bpm = userBpm; violinBack(); }
   song = null; GAME = false; pickId = null; LEARN = null; RANGE = null;
   if (!s) { document.title = 'Kitten Keys'; return; }
+  if (mode === 'game' && S.gameLh) { S.gameLh = false; save(); }   // the game always starts right hand only; she can switch the left hand on in Settings
   if (mode === 'play' || mode === 'game') { open(s.id, mode === 'game'); return; }
   if (mode === 'learn') {
     const bothPart = /^b(\d+)$/.exec(part || '');
