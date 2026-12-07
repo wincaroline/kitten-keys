@@ -1092,11 +1092,15 @@ function heard(m, ago, sure) {
 // pitch (the fine look, which tells neighbouring keys apart). At least two must, one of them low
 // (1st or 2nd) and one odd (1st, 3rd or 5th), so a note an octave or a fifth above hers doesn't count.
 // It must also be a sharp peak at that pitch, 8 dB above the sound beside it.
-function noteRose(m, fine, bin, top) {
+// under: lower notes she may have just struck. An overtone of m that is also one of theirs proves nothing
+// (her left-hand C3 rings at C4, G4 and C5 too), so only m's own overtones count. A note made only of a
+// lower note's overtones can't be found this way: it counts when the pitch detection hears it instead.
+function noteRose(m, fine, bin, top, under = []) {
   const f0 = hz(m), qb = ac.sampleRate / MIC.an.fftSize, quick = MIC.prev, before = MIC.ref0;
   let n = 0, odd = false, low = false;
   for (let h = 1; h <= 6 && f0 * h < 4000; h++) {
     const f = f0 * h, c = Math.round(f / bin), r = h <= 2 ? 1 : 2;   // higher overtones of a real piano run a little sharp
+    if (under.some(x => { const q = f / hz(x); return Math.abs(q / Math.round(q) - 1) < 0.012; })) continue;
     let a = -Infinity; for (let k = Math.max(1, c - r); k <= c + r; k++) if (fine[k] > a) a = fine[k];
     const side = Math.max(fine[Math.max(1, c - r - 4)], fine[c + r + 4]);   // a real note is a sharp peak, not the thud of a key or another note's blur
     const q = Math.round(f / qb); let up = 0, was = Infinity;
@@ -1121,7 +1125,7 @@ function chordCheck(t) {
   const big = MIC.big, fine = MIC.bigSpec; big.getFloatFrequencyData(fine);
   const bin = ac.sampleRate / big.fftSize, hi = Math.min(fine.length - 3, Math.round(4000 / bin));
   let top = -Infinity; for (let k = Math.round(60 / bin); k < hi; k++) if (fine[k] > top) top = fine[k];
-  w.forEach(m => { if (noteRose(m, fine, bin, top)) heard(m, ago, true); });
+  w.forEach(m => { if (noteRose(m, fine, bin, top, MIC.want.concat([...MIC.got]).filter(x => x < m))) heard(m, ago, true); });
 }
 const FLUX = 0.3;    // how big a jump in new sound counts as a key strike
 const MIC = { want: null, big: null, bigSpec: null, ref: null, ref0: null, win: 0, got: new Set(), wrong: null, hitT: 0, spec: null, prev: null, prev2: null, stream: null, src: null, an: null, sink: null, buf: null, y: null, d: null, timer: 0, floor: 0.004, lows: [], arm: 0, skip: false, cand: null, candN: 0, last: null, held: [], showT: 0, ring: new Set(), ringN: 0, n: 0, strong: false, quietT: 0 };
