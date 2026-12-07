@@ -1072,7 +1072,11 @@ function heard(m, ago, sure) {
     use = m;
   }
   if (MIC.got.has(use)) return;                                        // already counted for this key strike
-  MIC.got.add(use);
+  // A note still ringing from the last count needs a real new strike (or a silence first):
+  // a held key fades with little wobbles that can look like a strike.
+  if (MIC.ring.has(use) && !((MIC.win || MIC.arm) && MIC.strong)) return;
+  if (MIC.ringN !== MIC.n) { MIC.ring = new Set(); MIC.ringN = MIC.n; }  // the notes of this strike replace the last ones
+  MIC.got.add(use); MIC.ring.add(use);
   const k = keyEl(use);
   if (k) { k.classList.add('press'); setTimeout(() => k.classList.remove('press'), 240); }
   micShow(use, use !== m || w.indexOf(m) >= 0);
@@ -1116,7 +1120,7 @@ function chordCheck(t) {
   w.forEach(m => { if (noteRose(m, fine, bin, top)) heard(m, ago, true); });
 }
 const FLUX = 0.3;    // how big a jump in new sound counts as a key strike
-const MIC = { want: null, big: null, bigSpec: null, ref: null, ref0: null, win: 0, got: new Set(), wrong: null, hitT: 0, spec: null, prev: null, prev2: null, stream: null, src: null, an: null, sink: null, buf: null, y: null, d: null, timer: 0, floor: 0.004, lows: [], arm: 0, skip: false, cand: null, candN: 0, last: null, held: [], showT: 0 };
+const MIC = { want: null, big: null, bigSpec: null, ref: null, ref0: null, win: 0, got: new Set(), wrong: null, hitT: 0, spec: null, prev: null, prev2: null, stream: null, src: null, an: null, sink: null, buf: null, y: null, d: null, timer: 0, floor: 0.004, lows: [], arm: 0, skip: false, cand: null, candN: 0, last: null, held: [], showT: 0, ring: new Set(), ringN: 0, n: 0, strong: false, quietT: 0 };
 // A new key strike means she let go of the last notes (a real piano can't tell us when a key goes up).
 function micLet() { MIC.held.forEach(n => { if (n.h === 'holding') n.h = 'let'; }); MIC.held = []; }
 function micShow(m, good) {
@@ -1165,6 +1169,8 @@ function micTick() {
   const rel = tot > 0 ? flux / tot : 0;
   if (window.__micLog) window.__micLog.push([Math.round(t), +rms.toFixed(4), +rel.toFixed(3)]);
   $('micChip').classList.toggle('loud', rms > gate);
+  if (rms < gate * 0.6) { if (!MIC.quietT) MIC.quietT = t; else if (t - MIC.quietT > 120) MIC.ring.clear(); }   // a real silence: any note may count again
+  else MIC.quietT = 0;
   if (MIC.win) chordCheck(t);
   if (rms < gate) { if (rms < gate * 0.6) MIC.last = null; MIC.arm = 0; return; }
   // A strike can't follow another within 150 ms, and "quiet" starts again after each strike,
@@ -1172,8 +1178,9 @@ function micTick() {
   // A strike is a jump in loudness, or new sound appearing while it gets at least a little louder
   // (a long note fading in a noisy room can look like new sound, but it never gets louder).
   if (!MIC.arm && t - MIC.hitT > 150 && (rms > quiet * 1.3 || (rel > FLUX && rms > recent * 1.04))) {
-    MIC.arm = t; MIC.hitT = t; MIC.lows = [rms]; MIC.cand = null; MIC.candN = 0;
     if (MIC.win && MIC.wrong != null && !MIC.got.size) heard(MIC.wrong, (t - MIC.win) / 1000, true);   // the last strike's wrong note
+    MIC.strong = rms > quiet * 1.8;   // loud enough to be the same key played again, not a held one wobbling
+    MIC.arm = t; MIC.hitT = t; MIC.lows = [rms]; MIC.cand = null; MIC.candN = 0; MIC.n++;
     micLet(); MIC.got = new Set(); MIC.wrong = null;
     MIC.want = wanted(0.03);   // look only for the notes wanted when this key was struck, not the ones after
     MIC.ref0.set(MIC.ref); MIC.win = t;   // the sound just before this strike
@@ -1185,7 +1192,7 @@ function micTick() {
   const fresh = MIC.arm || MIC.last == null || (m - MIC.last) % 12 !== 0;   // octave flips while a note fades don't count
   if (!fresh || MIC.candN < 2) return;
   const ago = MIC.arm ? (t - MIC.arm) / 1000 + 0.03 : 0.07;
-  if (!MIC.arm && !MIC.win) { micLet(); MIC.got = new Set(); }   // a new note without a strike (played smoothly)
+  if (!MIC.arm && !MIC.win) { micLet(); MIC.got = new Set(); MIC.n++; MIC.strong = false; }   // a new note without a strike (played smoothly)
   MIC.arm = 0; MIC.last = m;
   heard(m, ago);
 }
@@ -1222,7 +1229,7 @@ function micStop() {
   if (MIC.stream) MIC.stream.getTracks().forEach(tr => { tr.onended = null; tr.stop(); });
   if (MIC.src) MIC.src.disconnect();
   if (MIC.sink) MIC.sink.disconnect();
-  MIC.stream = MIC.src = MIC.an = MIC.big = MIC.sink = null; MIC.last = null; MIC.arm = 0; MIC.win = 0; MIC.wrong = null; micLet();
+  MIC.stream = MIC.src = MIC.an = MIC.big = MIC.sink = null; MIC.last = null; MIC.arm = 0; MIC.win = 0; MIC.wrong = null; MIC.ring.clear(); micLet();
   $('micChip').classList.remove('loud', 'got');
 }
 function micFail() {
