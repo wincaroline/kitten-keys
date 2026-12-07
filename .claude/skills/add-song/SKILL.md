@@ -25,7 +25,8 @@ Songs live at the top of the `<script>` in `index.html`, in `const SONGS = [ …
   rh: P('…'),                       // piano right hand = melody
   lh: P('…'),                       // piano left hand = simple bass
   lyrics: '…',                      // '' if the song has no words
-  fingers: '…'                      // right-hand finger numbers, see below
+  fingers: '…',                     // right-hand finger numbers, see below
+  lfingers: '…'                     // left-hand finger numbers
 }
 ```
 
@@ -41,7 +42,7 @@ Rules the renderer imposes (the check script enforces them):
 - **Time signature is x/4 with beats = 2, 3 or 4.** 6/8 → rewrite as 3/4 with each eighth becoming a quarter (twice the bars), and tell the user. Other meters: ask.
 - **No key signature; every black key is spelled and drawn as a sharp** (B♭ shows as A♯), once per bar, and **natural signs are never drawn**. So in one bar never follow a sharp with the natural of the same note (F♯ then F). Prefer keys whose notes are white keys or sharps.
 - **Lyrics**: one space-separated token per **rh** note, in order, bars separated by `|`; a word broken across notes ends with `-` (`Jin- gle`). A note with no syllable gets an empty token (two spaces). The token count must equal the number of rh notes.
-- **Fingers**: one right-hand finger number (1 = thumb … 5 = little finger) per **rh** note, in order, bars separated by `|`, like the lyrics. The count must equal the number of rh notes. They are drawn above the notes and on the keys she should press.
+- **Fingers**: `fingers` has one right-hand finger number (1 = thumb … 5 = little finger) per **rh** note; `lfingers` has one left-hand finger number per **lh** note. Both are in order, bars separated by `|`, like the lyrics; a bar with no notes stays empty (`|5|2`). The counts must equal the number of notes. They are drawn on the sheet (right hand above, left hand below), on the keys she should press and on the falling notes.
 - **On-screen keyboard is C2–C5 (36–72)**: piano notes outside it can't light up.
 
 ## 2. Read the sheet music
@@ -68,6 +69,8 @@ Rules the renderer imposes (the check script enforces them):
 - When the tune leaves the position, **move the hand at a leap, a rest, a repeated note or a phrase start**, never in the middle of a run of steps. Changing finger on a repeated note (E2 then E1) is a good way to move.
 - Neighbouring notes (a step apart) get **neighbouring fingers**, never the same finger twice. A simple crossing (3 over the thumb going down, as in Joy to the World: C5 B4 A3 G2 F1 E3 D2 C1) is fine; keep crossings rare.
 - Same phrase, same fingering: when a phrase repeats, finger it the same way.
+
+**Piano left hand fingering.** Pick one five-finger position that covers the bass notes (in the left hand 5 is the lowest note: C position is C3 5, D 4, E 3, F 2, G 1) and keep it for the whole song. If one note falls just outside, let the thumb or little finger step over to it rather than moving the hand. Give each pitch the same finger every time it comes back.
 
 **Piano left hand — level 1, the bass.**
 - **One note per bar** (a whole note, or dotted half in 3/4): the root of that bar's main chord, range **C3–G3 (48–55)** preferred, C2–B3 allowed. If the harmony clearly changes mid-bar, two half notes. That's the most a level 1 left hand plays.
