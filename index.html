@@ -83,6 +83,28 @@ body.can-add .addhome{display:inline-flex}
 .card.soon{border-style:dashed;color:var(--mute);place-content:center;text-align:center;min-height:150px;cursor:default;background:var(--soft)}
 .card.soon:hover{transform:none;box-shadow:none;border-color:var(--line)}
 @media(max-width:600px){.hero{grid-template-columns:1fr}.hero svg{max-height:170px}}
+/* Tap the hero cat: it plays a little tune, wags, bobs its head and the notes dance. */
+#heroCat{cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+#heroCat .kitty,#heroCat .tail,#heroCat .head,#heroCat .paw,#heroCat .nt{transform-box:fill-box}
+#heroCat .kitty{transform-origin:50% 100%}
+#heroCat .tail{transform-origin:0% 100%}
+#heroCat .head{transform-origin:50% 100%}
+#heroCat .eye{transform-box:fill-box;transform-origin:50% 50%}
+#heroCat .nt{transform-origin:50% 100%}
+#heroCat .kp{opacity:0;transition:opacity .35s}
+#heroCat .kp.on{opacity:1;transition:none}
+#heroCat .paw.dn{transform:translateY(3px)}
+#heroCat.play .kitty{animation:kHop 1.3s ease-in-out}
+#heroCat.play .tail{animation:kWag 1.3s ease-in-out}
+#heroCat.play .head{animation:kBob 1.3s ease-in-out}
+#heroCat.play .eye{animation:kBlink 1.3s}
+#heroCat.play .nt1{animation:ntDance 1.3s ease-in-out}
+#heroCat.play .nt2{animation:ntDance 1.3s ease-in-out .12s}
+@keyframes kHop{0%,100%{transform:none}12%{transform:scale(1.05,.94)}26%{transform:translateY(-7px) scale(.97,1.04)}40%{transform:none}}
+@keyframes kWag{0%,100%{transform:none}15%{transform:rotate(-16deg)}32%{transform:rotate(12deg)}50%{transform:rotate(-14deg)}68%{transform:rotate(10deg)}85%{transform:rotate(-5deg)}}
+@keyframes kBob{0%,100%{transform:none}20%{transform:rotate(-8deg)}45%{transform:rotate(7deg)}70%{transform:rotate(-4deg)}}
+@keyframes kBlink{0%,55%,65%,100%{transform:none}60%{transform:scaleY(.15)}}
+@keyframes ntDance{0%,100%{transform:none}25%{transform:translateY(-14px) rotate(-12deg)}50%{transform:translateY(-4px) rotate(10deg)}75%{transform:translateY(-10px) rotate(-6deg)}}
 </style>
 <main id="home">
   <div class="homebar">
@@ -111,24 +133,28 @@ body.can-add .addhome{display:inline-flex}
       <h1>Pick a song to practice</h1>
       <p>Follow the moving line, play the keys that light up, and turn the violin on to play a duet.</p>
     </div>
-    <svg viewBox="0 0 420 220" role="img" aria-label="A cat sitting on top of a piano keyboard">
+    <svg id="heroCat" viewBox="0 0 420 220" role="img" aria-label="A cat sitting on top of a piano keyboard. Tap it to hear a tune.">
       <defs><linearGradient id="kb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#eef3fb"/></linearGradient></defs>
       <ellipse cx="210" cy="210" rx="200" ry="8" fill="#e6effc"/>
       <rect x="20" y="130" width="380" height="76" rx="10" fill="url(#kb)" stroke="#16336b" stroke-width="2.5"/>
       <g id="wk"><line x1="67.5" y1="132" x2="67.5" y2="204" stroke="#c9d6ea" stroke-width="2"/></g>
       <use href="#wk" x="47.5"/><use href="#wk" x="95"/><use href="#wk" x="142.5"/><use href="#wk" x="190"/><use href="#wk" x="237.5"/><use href="#wk" x="285"/>
+      <g fill="#bcd4f8" id="heroKeys"></g>
       <g fill="#16336b"><rect x="54" y="131" width="22" height="42" rx="3"/><rect x="101" y="131" width="22" height="42" rx="3"/><rect x="196" y="131" width="22" height="42" rx="3"/><rect x="244" y="131" width="22" height="42" rx="3"/><rect x="291" y="131" width="22" height="42" rx="3" fill="#3d7be0"/></g>
-      <g transform="translate(300 34)">
-        <path d="M58 96c30 4 44-10 40-30" fill="none" stroke="#16336b" stroke-width="9" stroke-linecap="round"/>
+      <g transform="translate(300 34)"><g class="kitty">
+        <path class="tail" d="M58 96c30 4 44-10 40-30" fill="none" stroke="#16336b" stroke-width="9" stroke-linecap="round"/>
         <ellipse cx="34" cy="74" rx="34" ry="26" fill="#16336b"/>
+        <g class="head">
         <circle cx="30" cy="34" r="25" fill="#16336b"/>
         <path d="M8 28 9 2l19 16zM52 28 51 2 32 18z" fill="#16336b"/>
         <path d="M13 22 14 9l9 8zM47 22l-1-13-9 8z" fill="#ef8f6a" opacity=".85"/>
-        <ellipse cx="21" cy="36" rx="3.3" ry="4.3" fill="#fff"/><ellipse cx="39" cy="36" rx="3.3" ry="4.3" fill="#fff"/>
+        <ellipse class="eye" cx="21" cy="36" rx="3.3" ry="4.3" fill="#fff"/><ellipse class="eye" cx="39" cy="36" rx="3.3" ry="4.3" fill="#fff"/>
         <path d="M27 44h6l-3 3z" fill="#ef8f6a"/>
-        <ellipse cx="20" cy="97" rx="9" ry="5" fill="#16336b"/><ellipse cx="42" cy="97" rx="9" ry="5" fill="#16336b"/>
-      </g>
-      <g fill="#3d7be0"><circle cx="70" cy="70" r="7"/><rect x="75" y="30" width="3" height="40"/><path d="M78 30q16 6 10 22q2-12-10-14z"/><circle cx="120" cy="88" r="6" opacity=".5"/><rect x="124" y="56" width="2.6" height="32" opacity=".5"/></g>
+        </g>
+        <ellipse class="paw" cx="20" cy="97" rx="9" ry="5" fill="#16336b"/><ellipse class="paw" cx="42" cy="97" rx="9" ry="5" fill="#16336b"/>
+      </g></g>
+      <g fill="#3d7be0"><g class="nt nt1"><circle cx="70" cy="70" r="7"/><rect x="75" y="30" width="3" height="40"/><path d="M78 30q16 6 10 22q2-12-10-14z"/></g><g class="nt nt2" opacity=".5"><circle cx="120" cy="88" r="6"/><rect x="124" y="56" width="2.6" height="32"/></g></g>
+      <g id="heroFloat"></g>
     </svg>
   </section>
   <div class="shelf" id="shelf"></div>
@@ -837,6 +863,57 @@ function piano(m, t, dur, vel = 0.42) {
   track(g, oscs, t, end + 0.5); selfNote(m, end + 0.5, t, end);
   return g;
 }
+/* Home page: tap the piano cat and it plays a short tune on the drawn keys.
+   The drawn keyboard is C D E F G A B C; each tune is a list of those key numbers (0-7). */
+(function () {
+  const svg = $('heroCat'), keys = $('heroKeys'), float = $('heroFloat'), NS = 'http://www.w3.org/2000/svg';
+  if (!svg) return;
+  const MIDI = [72, 74, 76, 77, 79, 81, 83, 84];
+  const TUNES = [[0, 2, 4, 7], [4, 2, 0, 4, 7], [2, 4, 5, 7], [7, 4, 5, 6, 7]];
+  const pads = MIDI.map((_, i) => {
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('class', 'kp'); r.setAttribute('x', 22 + 47.5 * i); r.setAttribute('y', 132);
+    r.setAttribute('width', 43.5); r.setAttribute('height', 72); r.setAttribute('rx', i === 0 || i === 7 ? 8 : 2);
+    keys.appendChild(r); return r;
+  });
+  const paws = svg.querySelectorAll('.paw');
+  let last = -1, busy = false;
+  function bubble(i, n) {
+    const g = document.createElementNS(NS, 'g'), x = 40 + 47.5 * i, col = n % 2 ? '#ef8f6a' : '#3d7be0';
+    g.innerHTML = '<circle cx="' + x + '" cy="118" r="6" fill="' + col + '"/><rect x="' + (x + 4) + '" y="90" width="2.6" height="28" fill="' + col + '"/>';
+    float.appendChild(g);
+    const dx = (n % 2 ? 1 : -1) * (8 + Math.random() * 10);
+    const a = g.animate([
+      { transform: 'translate(0,0) rotate(0)', opacity: 0 },
+      { transform: 'translate(' + dx / 3 + 'px,-20px) rotate(' + (dx > 0 ? -8 : 8) + 'deg)', opacity: 1, offset: 0.2 },
+      { transform: 'translate(' + dx + 'px,-90px) rotate(' + (dx > 0 ? 12 : -12) + 'deg)', opacity: 0 }
+    ], { duration: 1300, easing: 'ease-out' });
+    a.onfinish = () => g.remove();
+    setTimeout(() => g.remove(), 1600);
+  }
+  svg.addEventListener('click', () => {
+    if (busy) return;
+    busy = true;
+    let pick; do pick = Math.floor(Math.random() * TUNES.length); while (pick === last && TUNES.length > 1);
+    last = pick;
+    const tune = TUNES[pick], step = 0.17;
+    svg.classList.remove('play'); void svg.getBoundingClientRect(); svg.classList.add('play');
+    let t0 = null;
+    try { audio(); t0 = ac.currentTime + 0.05; } catch (e) {}
+    tune.forEach((k, n) => {
+      const lastNote = n === tune.length - 1;
+      if (t0 !== null) piano(MIDI[k], t0 + n * step, lastNote ? 0.6 : step, 0.36);
+      setTimeout(() => {
+        pads[k].classList.add('on');
+        const p = paws[n % 2]; p.classList.add('dn');
+        bubble(k, n);
+        setTimeout(() => { pads[k].classList.remove('on'); p.classList.remove('dn'); }, lastNote ? 400 : 140);
+      }, 50 + n * step * 1000);
+    });
+    setTimeout(() => { busy = false; }, 50 + tune.length * step * 1000);
+    setTimeout(() => svg.classList.remove('play'), 1400);
+  });
+})();
 // Let go of a key: fade the note out now instead of at its planned end.
 function release(g, from = 0) {
   if (!g || !ac) return;
