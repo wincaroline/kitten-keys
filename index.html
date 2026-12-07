@@ -454,6 +454,7 @@ body.learn .wk{font-size:17px;color:#7d8fae}
 .steps button{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:#fff;border-radius:99px;min-height:40px;padding:0 12px 0 5px;font-weight:700;font-size:14px;color:var(--mute);white-space:nowrap}
 .steps i{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:800;color:var(--deep)}
 .steps .done i{background:var(--ok);color:#fff}
+.steps button:not([aria-current]){padding:0 5px}
 .steps [aria-current=step]{border-color:var(--blue);color:var(--deep);box-shadow:0 0 0 1px var(--blue)}
 .steps [aria-current=step] i{background:var(--blue);color:#fff}
 .coach{display:flex;align-items:center;gap:12px;flex:1 1 540px}
@@ -471,7 +472,7 @@ body.learn .wk{font-size:17px;color:#7d8fae}
 @keyframes nudge{30%{transform:translateY(5px)}60%{transform:translateY(-2px)}}
 #score .out{opacity:.25}
 #score .rh.ok path,#score .rh.ok rect,#score .hl .rh.ok path,#score .hl .rh.ok rect{fill:var(--ok)!important;stroke:var(--ok)!important}
-@media(max-width:600px){.steps button{padding:0 9px 0 4px;font-size:13px}.coach{flex-basis:100%}.coach>svg{display:none}}
+@media(max-width:600px){.steps button{padding:0 9px 0 4px;font-size:13px}.steps button:not([aria-current]){padding:0 4px}.coach{flex-basis:100%}.coach>svg{display:none}}
 </style>
   <div class="lesson" id="lesson">
     <div class="in">
@@ -1892,7 +1893,7 @@ function learnUI() {
   const L = LEARN, st = L.st, playing = T.mode === 'play', key = L.stop.key;
   $('steps').innerHTML = L.stop.steps.map((x, j) => {
     const d = isDone(song.id, key, j);
-    return `<li><button type="button" data-j="${j}" class="${d ? 'done' : ''}" ${j === L.j ? 'aria-current="step"' : ''}><i>${d ? '✓' : j + 1}</i>${x.label}</button></li>`;
+    return `<li><button type="button" data-j="${j}" class="${d ? 'done' : ''}" ${j === L.j ? 'aria-current="step"' : ''} aria-label="${x.label}"><i>${d ? '✓' : j + 1}</i>${j === L.j ? x.label : ''}</button></li>`;
   }).join('');
   $('coachTx').innerHTML = L.msg && !playing ? L.msg : say(st);
   const go = $('lessonGo');
