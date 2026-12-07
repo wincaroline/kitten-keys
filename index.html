@@ -997,7 +997,7 @@ function render() {
   const B0 = RANGE ? RANGE[0] : 0, B1 = RANGE ? RANGE[1] : song.bars;
   const showV = S.showViolin && !LEARN, rows = Math.ceil((B1 - B0) / bpr);
   const showL = !LEARN || LEARN.track === 'both';   // right-hand lessons show only the treble staff
-  const vGap = showV ? 112 : 0, LG = 100, Hs = vGap + (showL ? LG + 108 : 150);   // LG: treble top to bass top (was 122)
+  const vGap = showV ? 96 : 0, LG = 92, Hs = vGap + (showL ? LG + 96 : 150);   // vGap: violin top to treble top; LG: treble top to bass top (was 122, then 100)
   box.innerHTML = '';
   const r = new VF.Renderer(box, VF.Renderer.Backends.SVG);
   r.resize(LW, rows * Hs + 10);
@@ -1012,7 +1012,7 @@ function render() {
   for (let s = 0; s < rows; s++) {
     const top = s * Hs, vy = top, ry = top + vGap, ly = ry + LG;
     const extra = s === 0 ? 78 : 44, bw = (LW - x0 - 8 - extra) / bpr;
-    const bot = showL ? ly + 92 : ry + 120;
+    const bot = showL ? ly + 88 : ry + 120;
     const sys = { top: (showV ? vy : ry) + 28, bot, bars: [] };
     const band = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     band.setAttribute('class', 'band'); band.setAttribute('x', x0 - 4); band.setAttribute('y', ry + 30);
