@@ -241,6 +241,7 @@ body.in-trail #trail{display:block}
 .stop:disabled .num{background:#e3e9f2;color:#9aabc6}
 .stop:disabled h2{color:#7d8aa3}
 .tag.lock{background:#e3e9f2;color:var(--mute)}
+.tag.same{background:#e1f4ea;color:#1f7a52}
 .tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:-8px 0 22px}
 .tabs button{border:1.5px solid var(--line);background:#fff;border-radius:99px;min-height:44px;padding:0 20px;font-weight:800;font-size:16px;color:var(--mute)}
 .tabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -1243,6 +1244,20 @@ function stopsFor(s, track = 'rh') {
     if (i) steps.push({ k: 'beat', h: both ? 'both' : 'rh', a: cuts[i - 1], b, label: 'Join', join: true });
     out.push({ a, b, steps, name: 'Part ' + (i + 1), key: (both ? 'b' : '') + i });
   }
+  // Repeats: a part with the very same notes as an earlier one ("You already know this one!"),
+  // or whose first half (at least 3 notes) matches one ("Starts just like Part 2").
+  const hands = both ? ['rh', 'lh'] : ['rh'];
+  const notes = (st, h) => s[h].filter(n => n[0] >= st.a - 1e-6 && n[0] < st.b - 1e-6).map(n => (n[0] - st.a) + ',' + n[1] + ',' + n[2]);
+  out.forEach((st, i) => {
+    for (let j = 0; j < i && st.same == null; j++) {
+      if (hands.every(h => notes(st, h).join(' ') === notes(out[j], h).join(' '))) st.same = j;
+    }
+    for (let j = 0; j < i && st.same == null && st.like == null; j++) {
+      const x = notes(st, 'rh'), y = notes(out[j], 'rh'); let k = 0;
+      while (k < x.length && x[k] === y[k]) k++;
+      if (k >= 3 && k >= x.length / 2) st.like = j;
+    }
+  });
   out.push({ a: 0, b: end, steps: [{ k: 'beat', h: both ? 'both' : 'rh', a: 0, b: end, label: 'Whole song', whole: true }], name: 'Whole song', whole: true, key: (both ? 'b' : '') + (cuts.length - 1) });
   return out;
 }
@@ -1288,6 +1303,8 @@ function showTrail(s, track) {
       <h2>${st.name}</h2>
       <span class="words">${st.whole ? (both ? 'The whole song with both hands!' : 'Put all the parts together, with the violin.') : '“' + words(s, st.a, st.b) + '”'}</span>
       <span class="paws">${paws}</span>
+      ${st.same != null ? `<span class="tag same">You already know this one! Same as ${stops[st.same].name}</span>`
+        : st.like != null ? `<span class="tag same">Starts just like ${stops[st.like].name}</span>` : ''}
       ${here === i ? '<span class="tag">Start here</span>' : !open ? `<span class="tag lock">${lock}</span>` : ''}
     </button></li>`;
   }).join('');
@@ -1348,6 +1365,12 @@ function learnPaint() {
   });
 }
 function say(st) {
+  const P = LEARN.stop, first = st === P.steps[0];
+  const intro = !first ? '' : P.same != null ? `<b>You already know this one!</b> It’s the same as ${LEARN.stops[P.same].name}. `
+    : P.like != null ? `This part <b>starts just like ${LEARN.stops[P.like].name}</b>, then changes at the end. ` : '';
+  return intro + sayStep(st);
+}
+function sayStep(st) {
   const go = `Wait for ${song.beats} clicks, then go!`, both = st.h === 'both';
   if (st.k === 'listen') return '<b>Listen</b> to this part first. Watch the keys light up, and sing along!';
   if (st.k === 'wait' && both) return '<b>Both hands!</b> Blue keys are for your right hand, orange keys for your left. When there are two, press them together. No hurry.';
