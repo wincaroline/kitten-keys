@@ -1762,7 +1762,8 @@ function waitGroup() {
 // A note she got right turns green, with a green dot, once the line has moved past it:
 // while it's the note to play now it keeps its blue or orange circle.
 function paintOk(n) {
-  const ok = !n.on && LEARN.notes.some(x => x.hit && x.p === n.part && Math.abs(x.t - n.t) < 1e-6);
+  const early = T.mode === 'play' && seen() < n.t;   // pressed a little early: wait for the line to get there
+  const ok = !n.on && !early && LEARN.notes.some(x => x.hit && x.p === n.part && Math.abs(x.t - n.t) < 1e-6);
   n.el.classList.toggle('ok', ok);
   headDot(n.el, 'gotit', ok);
 }
