@@ -592,7 +592,7 @@ function render() {
           const el = n.getSVGElement(); if (!el) return;
           el.classList.add(p === 'violin' ? 'vn' : p);
           notesEl.push({ ...n._kk, el });
-          const k = n._kk.t, ax = n.getAbsoluteX() + 6;
+          const k = n._kk.t, ax = n.getAbsoluteX() - 3; // line touches the note head just as it should be played
           if (!anchors.has(k) || anchors.get(k) > ax) anchors.set(k, ax);
         });
       });
