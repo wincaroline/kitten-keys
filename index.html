@@ -252,7 +252,7 @@ body.in-trail #home{display:none}
 body.in-trail #trail{display:block}
 .trail{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
 .stop{width:100%;height:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:22px;padding:18px 18px 16px;display:grid;align-content:start;gap:6px;transition:transform .15s,border-color .15s,box-shadow .15s}
-.stop:hover:not(:disabled){transform:translateY(-3px);border-color:var(--blue);box-shadow:0 10px 24px -14px rgba(22,51,107,.45)}
+.stop:hover{transform:translateY(-3px);border-color:var(--blue);box-shadow:0 10px 24px -14px rgba(22,51,107,.45)}
 .stop .num{width:52px;height:52px;border-radius:50%;background:var(--blue2);color:var(--deep);display:grid;place-items:center;font-size:24px;font-weight:800;margin-bottom:4px}
 .stop .num svg{width:28px;height:28px;fill:currentColor}
 .stop h2{font-size:22px;font-weight:800;color:var(--deep)}
@@ -266,10 +266,6 @@ body.in-trail #trail{display:block}
 .stop.done .num{background:var(--ok);color:#fff}
 .stop.final .num{background:#fff4d6;color:#e0902a}
 .stop.final.done .num{background:var(--ok);color:#fff}
-.stop:disabled{background:var(--soft);cursor:default}
-.stop:disabled .num{background:#e3e9f2;color:#9aabc6}
-.stop:disabled h2{color:#7d8aa3}
-.tag.lock{background:#e3e9f2;color:var(--mute)}
 .tag.same{background:#e1f4ea;color:#1f7a52}
 .tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:-8px 0 22px}
 .tabs button{border:1.5px solid var(--line);background:#fff;border-radius:99px;min-height:44px;padding:0 20px;font-weight:800;font-size:16px;color:var(--mute)}
@@ -283,7 +279,7 @@ body.in-trail #trail{display:block}
   </div>
   <section class="pick-h">
     <h1 id="trailTitle">Learn</h1>
-    <p id="trailSub">One small part at a time. Finish a part to unlock the next one.</p>
+    <p id="trailSub">One small part at a time. Start at the top, or jump to any part.</p>
   </section>
   <div class="tabs" id="trailTabs"></div>
   <ol class="trail" id="trailList"></ol>
@@ -1689,7 +1685,9 @@ $('resDone').addEventListener('click', () => { closeResult(); location.hash = ''
    first the right hand (the tune), then the left hand, then both hands together.
    Right hand trail:  Listen → Find the notes (each note waits for her) → With the beat (slow) → Join with the part before.
    Both hands trail:  Left hand (with the beat, the kitten plays the tune) → Both hands (waits for her)
-                      → Both with the beat → Join. A part opens here once she has learned it with the right hand.
+                      → Both with the beat → Join. The Both hands trail opens once she has learned Part 1 with the right hand.
+   Every part on a trail is open: she can jump ahead. Steps inside a part tick off the ones before them,
+   but finishing a later part never ticks off earlier parts.
    The last stop on each trail is the whole song. */
 let LP = {};
 try { LP = JSON.parse(localStorage.getItem('kk-learn') || '{}'); } catch (e) {}
@@ -1734,12 +1732,8 @@ function stopsFor(s, track = 'rh') {
 }
 const isDone = (id, key, j) => !!(LP[id] && LP[id][key] && LP[id][key][j]);
 const stopDone = (id, st) => st.steps.every((_, j) => isDone(id, st.key, j));
-function unlocked(id, track, i) {
-  const rh = stopsFor(SONGS.find(x => x.id === id), 'rh');
-  if (track === 'rh') return i === 0 || stopDone(id, rh[i - 1]);
-  const both = stopsFor(SONGS.find(x => x.id === id), 'both');
-  return stopDone(id, rh[i]) && (i === 0 || stopDone(id, both[i - 1]));
-}
+// Both hands opens once Part 1 is learned with the right hand.
+const bothOpen = id => stopDone(id, stopsFor(SONGS.find(x => x.id === id), 'rh')[0]);
 function markDone() {
   const L = LEARN, p = LP[song.id] || (LP[song.id] = {}), d = p[L.stop.key] || (p[L.stop.key] = []);
   const skipped = L.stop.steps.slice(0, L.j).filter((_, j) => !d[j]).map(x => x.label);
@@ -1760,28 +1754,27 @@ function words(s, a, b) {
 const lessonHash = (id, track, i) => '#' + id + '/learn' + (i == null ? (track === 'both' ? '/both' : '') : '/' + (track === 'both' ? 'b' : '') + (i + 1));
 
 function showTrail(s, track) {
-  const stops = stopsFor(s, track), rh = stopsFor(s, 'rh'), both = track === 'both'; let here = -1;
+  const stops = stopsFor(s, track), both = track === 'both'; let here = -1;
   $('trailTitle').textContent = 'Learn ' + s.title;
-  const bothOpen = unlocked(s.id, 'both', 0);
+  const bOpen = bothOpen(s.id);
   $('trailTabs').innerHTML = `<button type="button" data-t="rh" aria-pressed="${!both}">Right hand</button>`
-    + `<button type="button" data-t="both" aria-pressed="${both}" ${bothOpen ? '' : 'disabled'}>Both hands</button>`
-    + (bothOpen ? '' : '<span>Learn Part 1 with the right hand to open Both hands.</span>');
+    + `<button type="button" data-t="both" aria-pressed="${both}" ${bOpen ? '' : 'disabled'}>Both hands</button>`
+    + (bOpen ? '' : '<span>Learn Part 1 with the right hand to open Both hands.</span>');
   $('trailSub').textContent = both ? 'Now add the left hand: first on its own, then both hands together.'
-    : 'One small part at a time. Finish a part to unlock the next one.';
+    : 'One small part at a time. Start at the top, or jump to any part.';
   $('trailList').innerHTML = stops.map((st, i) => {
-    const open = unlocked(s.id, track, i), fin = stopDone(s.id, st);
-    if (open && !fin && here < 0) here = i;
+    const fin = stopDone(s.id, st);
+    if (!fin && here < 0) here = i;
     const paws = st.steps.map((_, j) => PAW.replace('%s', isDone(s.id, st.key, j) ? ' class="on"' : '')).join('');
     const cls = ['stop', fin ? 'done' : '', here === i ? 'here' : '', st.whole ? 'final' : ''].join(' ');
-    const lock = both && !stopDone(s.id, rh[i]) ? `Learn ${st.name} with the right hand first` : `Finish ${i ? stops[i - 1].name : ''} first`;
-    return `<li><button class="${cls}" type="button" data-i="${i}" ${open ? '' : 'disabled'}>
+    return `<li><button class="${cls}" type="button" data-i="${i}">
       <span class="num">${fin && !st.whole ? '✓' : st.whole ? STAR : i + 1}</span>
       <h2>${st.name}</h2>
       <span class="words">${st.whole ? (both ? 'The whole song with both hands!' : 'Put all the parts together, with the violin.') : '“' + words(s, st.a, st.b) + '”'}</span>
       <span class="paws">${paws}</span>
       ${st.same != null ? `<span class="tag same">You already know this one! Same as ${stops[st.same].name}</span>`
         : st.like != null ? `<span class="tag same">Starts just like ${stops[st.like].name}</span>` : ''}
-      ${here === i ? '<span class="tag">Start here</span>' : !open ? `<span class="tag lock">${lock}</span>` : ''}
+      ${here === i ? '<span class="tag">Start here</span>' : ''}
     </button></li>`;
   }).join('');
   pickId = s.id; trailTrack = track;
@@ -1801,7 +1794,7 @@ $('trailBack').addEventListener('click', () => { location.hash = ''; });
 
 function openLesson(s, track, i) {
   const stops = stopsFor(s, track);
-  if (!stops[i] || !unlocked(s.id, track, i)) { location.replace(lessonHash(s.id, track)); return; }
+  if (!stops[i] || (track === 'both' && !bothOpen(s.id))) { location.replace(lessonHash(s.id, track)); return; }
   LEARN = { track, stops, i, stop: stops[i], j: 0, st: null, notes: [], hands: ['rh'], keys: songKeys(s, track === 'both' ? ['rh', 'lh'] : ['rh']) };
   open(s.id, false);
   document.body.classList.toggle('lboth', track === 'both');
@@ -1906,7 +1899,7 @@ function learnUI() {
   const nx = $('lessonNext'), last = L.j === L.stop.steps.length - 1;
   nx.hidden = playing || !isDone(song.id, key, L.j);
   nx.textContent = !last ? 'Next: ' + L.stop.steps[L.j + 1].label
-    : !L.stop.whole && unlocked(song.id, L.track, L.i + 1) ? 'Next part' : 'Back to the trail';
+    : !L.stop.whole ? 'Next part' : 'Back to the trail';
 }
 $('steps').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (b && LEARN) learnStep(+b.dataset.j); });
 $('lessonGo').addEventListener('click', () => {
@@ -1918,7 +1911,7 @@ $('lessonGo').addEventListener('click', () => {
 $('lessonNext').addEventListener('click', () => {
   const L = LEARN; if (!L) return;
   if (L.j < L.stop.steps.length - 1) { learnStep(L.j + 1); return; }
-  const next = !L.stop.whole && unlocked(song.id, L.track, L.i + 1);
+  const next = !L.stop.whole;
   location.hash = lessonHash(song.id, L.track, next ? L.i + 1 : null);
 });
 function flash(k, c) { if (!k) return; k.classList.remove(c); void k.offsetWidth; k.classList.add(c); setTimeout(() => k.classList.remove(c), 320); }
